@@ -641,13 +641,12 @@ let lsOk=false;
 try{const a=JSON.parse(localStorage.getItem(LS)||'null');if(a){S=Object.assign(S,a);lsOk=true}}catch(e){}
 try{const a=JSON.parse(localStorage.getItem(LU)||'null');if(a)Object.assign(UI,a,{sheet:null,dirty:false});if(a&&a.at!==today)UI.day=DAYS.some(d=>d.k===today)?today:SHOOT;if(!DAYS.some(d=>d.k===UI.day))UI.day=SHOOT}catch(e){}
 try{const a=JSON.parse(localStorage.getItem(LR)||'null');if(a&&a.live&&Date.now()-a.start<6*3600e3)RUN=Object.assign(RUN,a)}catch(e){}
-try{const a=JSON.parse(localStorage.getItem(LU)||'null');if(a&&a.xb>3)for(let i=4;i<=Math.min(a.xb,30);i++)ensureBloc('B'+i)}catch(e){}
 let warned=false;
 let mirT;
 function mirror(){clearTimeout(mirT);mirT=setTimeout(()=>{try{const r=indexedDB.open('langa-script',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>{try{const tx=r.result.transaction('k','readwrite');tx.objectStore('k').put(JSON.stringify(S),'S');tx.oncomplete=()=>r.result.close()}catch(e){}}}catch(e){}},700)}
 function mirrorRead(){return new Promise(res=>{try{const r=indexedDB.open('langa-script',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>res(null);r.onsuccess=()=>{try{const g=r.result.transaction('k').objectStore('k').get('S');g.onsuccess=()=>{r.result.close();try{res(JSON.parse(g.result||'null'))}catch(e){res(null)}};g.onerror=()=>res(null)}catch(e){res(null)}}}catch(e){res(null)}})}
 function persist(){mirror();setTimeout(updateBk,0);try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){if(!warned){warned=true;toast('Mémoire de l’appareil pleine : les photos restent seulement dans la synchro.')}}}
-function saveUI(){try{localStorage.setItem(LU,JSON.stringify({xb:maxBloc(),proj:UI.proj,at:today,day:UI.day,bloc:UI.bloc,theme:UI.theme,skin:UI.skin,practice:UI.practice,filter:UI.filter,prepTab:UI.prepTab,hintOff:UI.hintOff}))}catch(e){}}
+function saveUI(){try{localStorage.setItem(LU,JSON.stringify({xb:maxBloc(),rm:UI.rm||[],proj:UI.proj,at:today,day:UI.day,bloc:UI.bloc,theme:UI.theme,skin:UI.skin,practice:UI.practice,filter:UI.filter,prepTab:UI.prepTab,hintOff:UI.hintOff}))}catch(e){}}
 function saveRun(){try{localStorage.setItem(LR,JSON.stringify(RUN))}catch(e){}}
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const fmtD=ms=>{const s=Math.max(0,Math.floor(ms/1000));return p2(Math.floor(s/60))+':'+p2(s%60)};
@@ -661,6 +660,8 @@ function ensureBloc(id){let b=BLOCS.find(x=>x.id===id);if(b)return b;if(!bNum(id
   const bs=BLOCS.filter(x=>bNum(x.id)).sort((x,y)=>bNum(x.id)-bNum(y.id)),rest=BLOCS.filter(x=>!bNum(x.id));BLOCS.length=0;BLOCS.push(...bs,...rest);return b}
 const maxBloc=()=>Math.max(3,...BLOCS.map(b=>bNum(b.id)));
 const blocOf=id=>ensureBloc(id)||OLDB[id]||BLOCS[0];
+try{const a=JSON.parse(localStorage.getItem(LU)||'null');if(a&&a.xb>3)for(let i=4;i<=Math.min(a.xb,30);i++)ensureBloc('B'+i)}catch(e){}
+try{(UI.rm||[]).forEach(id=>{const i=BLOCS.findIndex(x=>x.id===id);if(i>=0&&BLOCS.length>1)BLOCS.splice(i,1)});if(!BLOCS.some(x=>x.id===UI.bloc))UI.bloc=BLOCS[0].id}catch(e){}
 const lbl=t=>blocOf(t.bloc).short+' · P'+t.n;
 /* Nomenclature caméra : CAM_CARTE_PRISE_DATE, ex. A01_M01_03_291226 */
 const CAMF=[['A','M','CF 512 Go'],['B','N','CF 256 Go'],['C','O','CF 256 Go'],['D','P','SD 128 Go'],['E','Q','SD 64 Go'],['F','R','']];
@@ -857,6 +858,7 @@ function vPlateau0(){
       <div class="card" ${od(2)}>
         <div class="lbl">Bloc de la prise</div>
         <div class="chips">${BLOCS.map(x=>`<button class="chip" style="--c:${x.col}" data-act="bloc" data-bloc="${x.id}" aria-pressed="${bid===x.id}"><i class="dot"></i>${esc(x.short)}</button>`).join('')}<button class="chip addb" data-act="blocAdd">+ Bloc</button></div>
+        ${live?'':(UI.delB===bid?`<div class="row" style="margin-top:10px;align-items:center"><span class="small">Supprimer le bloc <b>${esc(b.short)}</b> ?</span><button class="btn badf" data-act="blocDelOk">Oui, supprimer</button><button class="btn" data-act="blocDelNo">Garder</button></div>`:`<button class="btn ghost" style="margin-top:10px;min-height:36px;font-size:13px" data-act="blocDel">Supprimer le bloc ${esc(b.short)}</button>`)}
       </div>
       ${slate}
       <div class="card" ${od(5)}><div class="sw"><button role="switch" aria-checked="${UI.practice}" aria-label="Mode entraînement" data-act="practice"></button><div><b>Mode entraînement</b><div class="muted small">Pour t’exercer avant le tournage. Les essais restent séparés du vrai journal.</div></div></div></div>
@@ -1285,12 +1287,19 @@ async function download(name,data){try{await DL.save({filename:name,data});toast
 const ACT={
   tab(el){UI.tab=el.dataset.tab;renderTabs();renderView();$('#view').scrollTop=0},
   day(el){if(RUN.live){toast('Coupe la prise en cours avant de changer de jour.');return}UI.day=el.dataset.day;saveUI();renderTop();renderView()},
-  blocAdd(){const id='B'+(maxBloc()+1);ensureBloc(id);if(!RUN.live){UI.bloc=id}saveUI();renderView(true);toast('Bloc '+id+' ajouté.')},
+  blocDel(){if(RUN.live)return;const id=UI.bloc,n=liveOf('takes').filter(t=>t.bloc===id).length;
+    if(BLOCS.length<=1){toast('Il faut garder au moins un bloc.');return}
+    if(n){toast('Le bloc '+blocOf(id).short+' contient '+n+' prise(s) : supprime-les d’abord (onglet Prises).');return}
+    UI.delB=id;renderView(true)},
+  blocDelNo(){UI.delB=null;renderView(true)},
+  blocDelOk(){const id=UI.delB;UI.delB=null;const i=BLOCS.findIndex(x=>x.id===id);if(i<0||RUN.live)return;
+    BLOCS.splice(i,1);UI.rm=(UI.rm||[]).filter(x=>x!==id).concat(id);UI.bloc=BLOCS[Math.min(i,BLOCS.length-1)].id;saveUI();renderView(true);toast('Bloc '+id+' supprimé.')},
+  blocAdd(){const id='B'+(maxBloc()+1);UI.rm=(UI.rm||[]).filter(x=>x!==id);ensureBloc(id);if(!RUN.live){UI.bloc=id}saveUI();renderView(true);toast('Bloc '+id+' ajouté.')},
   wallClear(){try{localStorage.removeItem(LW)}catch(e){}applyWall();renderView(true);toast('Fond retiré.')},
   skin(){UI.skin=UI.skin==='mac'?'classic':'mac';saveUI();applyTheme();renderTop();if(UI.tab==='prep')renderView(true)},
   theme(){const o=['auto','light','dark','night'];UI.theme=o[(o.indexOf(UI.theme)+1)%o.length];saveUI();applyTheme();renderTop();if(UI.tab==='prep')renderView(true)},
   syncInfo(){toast({local:'Les données restent sur cet appareil. La synchro n’est pas disponible ici.',wait:'Synchro en cours…',ok:'Tout est synchronisé entre tes appareils.',slow:'Pas de réponse du réseau. Tout est gardé sur l’appareil et partira dès que ça revient.',err:'Une écriture a échoué. Elle sera retentée toute seule.'}[syncSt])},
-  bloc(el){if(RUN.live)return;UI.bloc=el.dataset.bloc;saveUI();renderView(true)},
+  bloc(el){if(RUN.live)return;UI.delB=null;UI.bloc=el.dataset.bloc;saveUI();renderView(true)},
   practice(){UI.practice=!UI.practice;saveUI();renderView(true)},
   green(el){const g=el.dataset.g;RUN.green[g]=!RUN.green[g];saveRun();$('#gg').innerHTML=greenHtml();$('#gcount').textContent=GREEN.filter(x=>RUN.green[x.id]).length+'/'+GREEN.length},
   greenAll(){GREEN.forEach(g=>RUN.green[g.id]=true);saveRun();renderView(true)},
