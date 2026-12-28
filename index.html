@@ -458,6 +458,14 @@ html[data-wall][data-theme=dark]{--veil:rgba(0,0,0,.4)}
 html[data-wall]:not([data-theme=night]){background:linear-gradient(var(--veil),var(--veil)),var(--wall) center/cover fixed !important}
 html[data-wall]:not([data-theme=night]) body{background:transparent}
 html[data-skin=mac] .pill.v-bp{background:var(--good);color:var(--on-good,#fff)}html[data-skin=mac] .pill.v-sec{background:var(--warn);color:var(--on-warn,#fff)}html[data-skin=mac] .pill.v-ng{background:var(--bad);color:var(--on-bad,#fff)}html[data-skin=mac] .pill.v-fd{background:var(--mut);color:var(--bg)}
+.pas{position:relative;padding:14px 12px 22px;touch-action:none}
+.pas-track{position:relative;height:14px;border-radius:999px;background:var(--surf2);box-shadow:inset 0 0 0 1px var(--line);touch-action:none;cursor:pointer}
+.pas-fill{position:absolute;top:0;bottom:0;border-radius:999px;background:var(--acc,#0a84ff)}
+.pas-h{position:absolute;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.35),0 0 0 3px var(--acc,#0a84ff);touch-action:none}
+.pas-ticks{position:relative;height:0}
+.pas-ticks span{position:absolute;top:12px;transform:translateX(-50%);font:600 11px var(--f-m);color:var(--mut);white-space:nowrap}
+.pas-ticks span:first-child{transform:none}.pas-ticks span:last-child{transform:translateX(-100%)}
+.pas-lab{font:700 16px var(--f-m);margin-top:2px}
 </style>
 
 <script>
@@ -991,6 +999,35 @@ function vPrep(){
 }
 
 /* ───────── Feuilles (verdict, raccord, rapport) ───────── */
+
+/* Passage de la prise sur le morceau : t.seg={a,b,len} (a,b en %, len en secondes, facultatif) */
+const mmss=sec=>p2(Math.floor(sec/60))+':'+p2(Math.round(sec%60));
+const parseLen=v=>{const m=String(v).trim().match(/^(\d{1,2})[:'.hH ]?(\d{2})?$/);if(!m)return 0;return m[2]!==undefined?(+m[1])*60+(+m[2]):(+m[1])*60};
+function segLen(t){if(t.seg&&t.seg.len)return t.seg.len;const o=liveOf('takes').filter(x=>x.bloc===t.bloc&&x.seg&&x.seg.len).sort((x,y)=>(y.u||0)-(x.u||0))[0];return o?o.seg.len:0}
+function segTxt(t){const g=t.seg;if(!g||g.a==null)return '';const L=segLen(t);
+  return L?mmss(L*g.a/100)+' → '+mmss(L*g.b/100)+' ('+g.a+' % → '+g.b+' %)':g.a+' % → '+g.b+' % du morceau'}
+function segBlock(t){const g=t.seg&&t.seg.a!=null?t.seg:null,a=g?g.a:0,b=g?g.b:100,L=segLen(t);
+  const ticks=[0,25,50,75,100].map(v=>`<span style="left:${v}%">${L?mmss(L*v/100):v+'%'}</span>`).join('');
+  return `<div><h3>Passage dans le morceau</h3>
+   <p class="muted small" style="margin:0 0 8px">Glisse les deux poignées pour marquer la partie du morceau que cette prise couvre.</p>
+   <div class="pas" id="segW"><div class="pas-track" id="segT" data-seg="1"><div class="pas-fill" id="segF" style="left:${a}%;width:${b-a}%;${g?'':'opacity:.25'}"></div><i class="pas-h" id="segA" style="left:${a}%"></i><i class="pas-h" id="segB" style="left:${b}%"></i></div>
+   <div class="pas-ticks">${ticks}</div></div>
+   <div class="pas-lab" id="segL">${g?esc(segTxt(t)):'Pas encore renseigné'}</div>
+   <div class="row" style="margin-top:8px;gap:8px;align-items:center"><button class="btn" data-act="segAll">Tout le morceau</button>${g?'<button class="btn ghost" data-act="segClear">Effacer</button>':''}
+   <label class="muted small" style="margin-left:auto">Durée du morceau <input type="text" inputmode="numeric" maxlength="5" data-f="seglen" value="${L?mmss(L):''}" placeholder="mm:ss" aria-label="Durée du morceau" style="width:88px;font-family:var(--f-m)"></label></div></div>`}
+let segDrag=null;
+function segPos(e){const r=$('#segT').getBoundingClientRect();return Math.max(0,Math.min(100,Math.round((e.clientX-r.left)/r.width*100)))}
+function segPaint(a,b){const f=$('#segF');if(!f)return;f.style.left=a+'%';f.style.width=(b-a)+'%';f.style.opacity=1;$('#segA').style.left=a+'%';$('#segB').style.left=b+'%';
+  const t=UI.sheet&&S.takes[UI.sheet.id];if(t){const L=segLen(t);$('#segL').textContent=(L?mmss(L*a/100)+' → '+mmss(L*b/100)+' ('+a+' % → '+b+' %)':a+' % → '+b+' % du morceau')}}
+function segSave(a,b){editTake(UI.sheet.id,t=>{t.seg=Object.assign({},t.seg,{a,b})})}
+document.addEventListener('pointerdown',e=>{const tr=e.target.closest&&e.target.closest('#segT');if(!tr||!UI.sheet||!S.takes[UI.sheet.id])return;e.preventDefault();
+  const t=S.takes[UI.sheet.id],g=t.seg&&t.seg.a!=null?t.seg:{a:0,b:100},x=segPos(e);
+  const which=Math.abs(x-g.a)<=Math.abs(x-g.b)&&!(x>=g.b)?'a':(x<=g.a?'a':'b');segDrag={w:which,a:g.a,b:g.b};
+  try{tr.setPointerCapture(e.pointerId)}catch(_){}segMove(e)});
+function segMove(e){if(!segDrag)return;const x=segPos(e);if(segDrag.w==='a')segDrag.a=Math.min(x,segDrag.b-1);else segDrag.b=Math.max(x,segDrag.a+1);segPaint(segDrag.a,segDrag.b)}
+document.addEventListener('pointermove',e=>{if(segDrag){e.preventDefault();segMove(e)}});
+const segEnd=()=>{if(!segDrag)return;const d=segDrag;segDrag=null;segSave(d.a,d.b);renderSheet()};
+document.addEventListener('pointerup',segEnd);document.addEventListener('pointercancel',segEnd);
 function sheetTake(){
   const sh=UI.sheet,t=S.takes[sh.id];if(!t)return '';
   const b=blocOf(t.bloc);const d=new Date(t.start);
@@ -1001,6 +1038,7 @@ function sheetTake(){
       ${sh.isNew?'<div class="hint3">Étape 3 : verdict. Demande au réalisateur « on la garde ? », puis touche la réponse.</div>':''}
       <div><h3>Verdict</h3><div class="verd">${VERD.map(v=>`<button class="${v.id}" data-act="verdict" data-v="${v.id}" aria-pressed="${t.verdict===v.id}"><b>${v.t}</b><small>${v.h}</small></button>`).join('')}</div>
         <button class="chip" style="margin-top:10px" data-act="star" aria-pressed="${!!t.star}">★ Retenue pour le montage</button></div>
+      ${segBlock(t)}
       <div><h3>Points à signaler</h3><div class="chips">${FLAGS.map(f=>`<button class="chip" data-act="flag" data-f="${esc(f)}" aria-pressed="${(t.flags||[]).includes(f)}">${esc(f)}</button>`).join('')}</div></div>
       <div><h3>Moments du bloc</h3>${momRows(t.moments||{},'sMom',t.bloc)}</div>
       <div><h3>Notes pendant la prise</h3>${(t.events||[]).length?(t.events||[]).map((e,i)=>`<div class="evrow" style="margin-bottom:6px;border-left-color:${e.k==='ok'?'var(--good)':e.k==='rev'?'var(--warn)':e.k==='pb'?'var(--bad)':'var(--mut)'}"><span class="evt">${fmtD(e.t)}</span><div class="stack" style="gap:6px"><div><b>${EVL[e.k]}</b>${e.tag?' · '+esc(e.tag):''}</div><div class="row" style="flex-wrap:nowrap"><input type="text" data-f="evtxt" data-i="${i}" value="${esc(e.txt||'')}" placeholder="Détail" aria-label="Détail de la note"><button class="btn bad" style="padding:0 14px" data-act="evDel" data-i="${i}" aria-label="Supprimer la note">✕</button></div></div></div>`).join(''):'<p class="muted small">Aucune note horodatée.</p>'}</div>
@@ -1069,6 +1107,7 @@ function reportText(scope){
       bt.forEach(t=>{
         o.push('P'+t.n+' · '+hhmm(t.start)+' · '+(t.dur?fmtD(t.dur):'durée non notée')+' · '+(VLAB[t.verdict]||'À qualifier')+(t.star?' · RETENUE':''));
         if((t.flags||[]).length)o.push('   À signaler : '+t.flags.join(', '));
+        if(segTxt(t))o.push('   Passage : '+segTxt(t));
         if(t.note)o.push('   Remarque : '+t.note);
         if(t.cn)o.push('   Fichiers caméra : '+cnFiles(t.day,t.cn).join(' · '));
         const items=MOM[t.bloc]||[];const mm=t.moments||{};
@@ -1086,10 +1125,10 @@ function reportText(scope){
 }
 function csvText(){
   const q=s=>'"'+String(s==null?'':s).replace(/"/g,'""')+'"';
-  const rows=[['jour','bloc','prise','heure','duree_s','verdict','retenue','a_signaler','remarque','moments_rates','notes','prise_camera','fichier_A','fichier_B','fichier_C','fichier_D','fichier_E','fichier_F']];
+  const rows=[['jour','bloc','prise','heure','duree_s','verdict','retenue','a_signaler','remarque','moments_rates','notes','passage','prise_camera','fichier_A','fichier_B','fichier_C','fichier_D','fichier_E','fichier_F']];
   liveOf('takes').filter(t=>!t.test).sort((a,b)=>a.start.localeCompare(b.start)).forEach(t=>{
     const items=MOM[t.bloc]||[],mm=t.moments||{};
-    rows.push([t.day,t.bloc,t.n,hhmm(t.start),t.dur?Math.round(t.dur/1000):'',VLAB[t.verdict]||'',t.star?'oui':'',(t.flags||[]).join(', '),t.note||'',items.filter(m=>mm[m[0]]===-1).map(m=>m[1]).join(' | '),(t.events||[]).map(e=>fmtD(e.t)+' '+EVL[e.k]+(e.tag?' ['+e.tag+']':'')+(e.txt?' '+e.txt:'')).join(' | '),t.cn?String(t.cn).padStart(2,'0'):''].concat(CAMF.map((c,i)=>t.cn?cnFiles(t.day,t.cn)[i]:'')));
+    rows.push([t.day,t.bloc,t.n,hhmm(t.start),t.dur?Math.round(t.dur/1000):'',VLAB[t.verdict]||'',t.star?'oui':'',(t.flags||[]).join(', '),t.note||'',items.filter(m=>mm[m[0]]===-1).map(m=>m[1]).join(' | '),(t.events||[]).map(e=>fmtD(e.t)+' '+EVL[e.k]+(e.tag?' ['+e.tag+']':'')+(e.txt?' '+e.txt:'')).join(' | '),segTxt(t),t.cn?String(t.cn).padStart(2,'0'):''].concat(CAMF.map((c,i)=>t.cn?cnFiles(t.day,t.cn)[i]:'')));
   });
   return '\uFEFF'+rows.map(r=>r.map(q).join(';')).join('\n');
 }
@@ -1269,6 +1308,8 @@ const ACT={
   mom(el){cycle(RUN.moments,el.dataset.m);saveRun();$('#moms').innerHTML=momRows(RUN.moments,'mom',RUN.bloc)},
   openTake(el){UI.sheet={type:'take',id:el.dataset.id,isNew:false};renderSheet()},
   closeSheet,
+  segAll(){editTake(UI.sheet.id,t=>{t.seg=Object.assign({},t.seg,{a:0,b:100})});renderSheet()},
+  segClear(){editTake(UI.sheet.id,t=>{const L=t.seg&&t.seg.len;t.seg=L?{len:L}:null});renderSheet()},
   verdict(el){editTake(UI.sheet.id,t=>t.verdict=t.verdict===el.dataset.v?'':el.dataset.v);renderSheet()},
   star(){editTake(UI.sheet.id,t=>t.star=!t.star);renderSheet()},
   flag(el){editTake(UI.sheet.id,t=>{t.flags=t.flags||[];const f=el.dataset.f,i=t.flags.indexOf(f);if(i>=0)t.flags.splice(i,1);else t.flags.push(f)});renderSheet()},
@@ -1325,6 +1366,7 @@ document.addEventListener('change',e=>{
   const f=el.dataset&&el.dataset.f;if(!f)return;
   if(f==='proj'){UI.proj=el.value.slice(0,40);saveUI();renderTop();return}
   if(f==='livetxt'){const l=$('#evs');if(l)l.innerHTML=evRows(RUN.events);return}
+  if(f==='seglen'){const L=el.value.trim()?parseLen(el.value):0;if(el.value.trim()&&!L){toast('Durée invalide : écris par exemple 03:40.');renderSheet();return}editTake(UI.sheet.id,t=>{t.seg=Object.assign({},t.seg,{len:L||0})});renderSheet();return}
   if(f==='note')editTake(UI.sheet.id,t=>t.note=el.value.trim());
   else if(f==='cn'){const v=el.value.replace(/\D/g,'').slice(0,3);editTake(UI.sheet.id,t=>{t.cn=v?+v:''});renderSheet()}
   else if(f==='evtxt')editTake(UI.sheet.id,t=>{if(t.events[+el.dataset.i])t.events[+el.dataset.i].txt=el.value.trim()});
