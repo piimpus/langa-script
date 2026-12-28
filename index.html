@@ -41,7 +41,8 @@
   <header class="top">
     <div class="brand"><b>LANGA</b><span>Script · live session</span></div>
     <div class="days" id="days" role="tablist" aria-label="Jour de tournage"></div>
-    <button class="pdfb" id="pdfB" data-act="exportPdf" title="Télécharger le rapport complet en PDF">Exporter le PDF</button>
+    <button class="bkb" id="bkB" data-act="backup" title="Télécharger un fichier de sauvegarde de tout le tournage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11"/><path d="m7.5 10 4.5 4.5L16.5 10"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span><b>Sauvegarder</b><small id="bkS"></small></span></button>
+    <button class="pdfb" id="pdfB" data-act="exportPdf" title="Télécharger le rapport complet en PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg><span><b>Exporter le PDF</b><small>rapport complet</small></span></button>
     <button class="sync" id="sync" data-act="syncInfo" title="État de la synchronisation"><i></i><span id="syncT">Sur cet appareil</span></button>
     <button class="themeb" id="themeB" data-act="theme" title="Changer l'affichage"></button>
     <button class="skinb" id="skinB" data-act="skin" title="Changer de style"></button>
@@ -270,8 +271,8 @@ html[data-skin=mac] .days button[aria-selected=true] small{opacity:1;color:var(-
 html[data-skin=mac] .sync,html[data-skin=mac] .themeb,html[data-skin=mac] .skinb{min-height:34px;border:0;background:var(--surf2);border-radius:8px;font:500 12px var(--f-b);padding:0 11px}
 .skinb{min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surf2);font-size:13px;font-weight:600}
 @media (min-width:900px){
-  html[data-skin=mac] .brand::before{content:"";display:block;width:12px;height:12px;border-radius:50%;background:#FF5F57;box-shadow:20px 0 0 #FEBC2E,40px 0 0 #28C840;margin:0 60px 0 0;position:absolute;left:16px;top:50%;transform:translateY(-50%)}
-  html[data-skin=mac] .brand{padding-left:76px;position:static}
+  html[data-skin=mac] .brand::before{content:"";display:block;width:12px;height:12px;border-radius:50%;background:#FF5F57;box-shadow:20px 0 0 #FEBC2E,40px 0 0 #28C840;position:absolute;left:0;top:50%;transform:translateY(-50%)}
+  html[data-skin=mac] .brand{padding-left:62px;position:relative}
   html[data-skin=mac] .top{padding-left:16px}
   html[data-skin=mac] #app{display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
   html[data-skin=mac] .top{grid-column:1/-1;grid-row:1}
@@ -428,6 +429,25 @@ html[data-skin=mac] #toast{background:linear-gradient(180deg,rgba(60,64,80,.82),
 /* accessibilité et appareils sans flou */
 @media (prefers-reduced-transparency:reduce){html[data-skin=mac]{--gl:var(--surf-solid,#fff);--gl2:var(--surf-solid,#fff);--surf:#fff;--surf2:#eceff6}html[data-skin=mac][data-theme=dark]{--gl:#2a2d3a;--gl2:#2a2d3a;--surf:#2a2d3a;--surf2:#3a3d4c}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html[data-skin=mac]{--gl:rgba(255,255,255,.9);--gl2:rgba(255,255,255,.85)}html[data-skin=mac][data-theme=dark]{--gl:rgba(46,50,66,.95);--gl2:rgba(46,50,66,.92)}}
+/* Boutons Sauvegarder / PDF mis en avant */
+.bkb,.pdfb{display:flex;align-items:center;gap:9px;min-height:48px;padding:0 16px;border-radius:16px;text-align:left;font-family:var(--f-b);cursor:pointer}
+.bkb svg,.pdfb svg{width:22px;height:22px;flex:none}
+.bkb b,.pdfb b{display:block;font-size:15px;font-weight:700;line-height:1.1}
+.bkb small,.pdfb small{display:block;font-size:11px;font-weight:500;opacity:.85;line-height:1.25;margin-top:1px;white-space:nowrap}
+.bkb{border:2px solid var(--line);background:var(--surf2);color:var(--ink)}
+.bkb.stale{border-color:var(--warm);background:color-mix(in srgb,var(--warm) 20%,var(--surf));animation:bkp 2.2s ease-in-out infinite}
+@keyframes bkp{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--warm) 45%,transparent)}50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--warm) 0%,transparent)}}
+@media (prefers-reduced-motion:reduce){.bkb.stale{animation:none}}
+@media (max-width:560px){.bkb,.pdfb{flex:1 1 150px;justify-content:center;padding:0 12px}}
+html[data-skin=mac] .bkb,html[data-skin=mac] .pdfb{min-height:48px;padding:0 16px;border-radius:18px;font-family:var(--f-b)}
+html[data-skin=mac] .pdfb b,html[data-skin=mac] .bkb b{font:700 15px/1.1 var(--f-b)}
+html[data-skin=mac] .bkb{border:0;background:linear-gradient(180deg,var(--gl),var(--gl2));color:var(--ink);box-shadow:inset 0 1px 0 var(--gl-hi),inset 0 0 0 1px var(--gl-lo),0 4px 12px rgba(50,70,130,.12)}
+html[data-skin=mac] .bkb svg{color:var(--acc)}
+html[data-skin=mac] .bkb.stale{background:linear-gradient(180deg,color-mix(in srgb,var(--warm) 70%,#fff),var(--warm));color:var(--on-warm);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 18px color-mix(in srgb,var(--warm) 40%,transparent);animation:bkp 2.2s ease-in-out infinite}
+html[data-skin=mac] .bkb.stale svg{color:var(--on-warm)}
+@media (max-width:1299px){html[data-skin=mac] .skinb{display:none}}
+@media (max-width:1199px){html[data-skin=mac] .sync span,html[data-skin=mac] .brand span{display:none}html[data-skin=mac] .sync{padding:0 13px}}
+@media (max-width:560px){.bkb b,.pdfb b{font-size:14px;white-space:nowrap}.bkb,.pdfb{padding:0 10px;gap:7px}.bkb small,.pdfb small{font-size:10.5px}}
 </style>
 
 <script>
@@ -607,7 +627,7 @@ let warned=false;
 let mirT;
 function mirror(){clearTimeout(mirT);mirT=setTimeout(()=>{try{const r=indexedDB.open('langa-script',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>{try{const tx=r.result.transaction('k','readwrite');tx.objectStore('k').put(JSON.stringify(S),'S');tx.oncomplete=()=>r.result.close()}catch(e){}}}catch(e){}},700)}
 function mirrorRead(){return new Promise(res=>{try{const r=indexedDB.open('langa-script',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>res(null);r.onsuccess=()=>{try{const g=r.result.transaction('k').objectStore('k').get('S');g.onsuccess=()=>{r.result.close();try{res(JSON.parse(g.result||'null'))}catch(e){res(null)}};g.onerror=()=>res(null)}catch(e){res(null)}}}catch(e){res(null)}})}
-function persist(){mirror();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){if(!warned){warned=true;toast('Mémoire de l’appareil pleine : les photos restent seulement dans la synchro.')}}}
+function persist(){mirror();setTimeout(updateBk,0);try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){if(!warned){warned=true;toast('Mémoire de l’appareil pleine : les photos restent seulement dans la synchro.')}}}
 function saveUI(){try{localStorage.setItem(LU,JSON.stringify({at:today,day:UI.day,bloc:UI.bloc,theme:UI.theme,skin:UI.skin,practice:UI.practice,filter:UI.filter,prepTab:UI.prepTab,hintOff:UI.hintOff}))}catch(e){}}
 function saveRun(){try{localStorage.setItem(LR,JSON.stringify(RUN))}catch(e){}}
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
@@ -674,6 +694,9 @@ const LB='langa-backup-v1';
 let BKM={at:0,n:0};try{const a=JSON.parse(localStorage.getItem(LB)||'null');if(a)BKM=a}catch(e){}
 const realTakes=()=>liveOf('takes').filter(t=>!t.test).length;
 const agoTxt=ms=>{const m=Math.round((Date.now()-ms)/60000);return m<1?'à l’instant':m<60?'il y a '+m+' min':'il y a '+Math.floor(m/60)+' h '+p2(m%60)}
+function bkInfo(){const n=realTakes(),since=n-(BKM.n||0);return{n,since,stale:n>0&&(!BKM.at||since>=5||Date.now()-BKM.at>45*60000)}}
+function updateBk(){const b=$('#bkB');if(!b)return;const i=bkInfo();b.classList.toggle('stale',i.stale);$('#bkS').textContent=BKM.at?'faite '+agoTxt(BKM.at)+(i.since>0?' · '+i.since+' prise(s) depuis':''):(i.n?'jamais faite · '+i.n+' prise(s)':'aucune prise pour l’instant')}
+setInterval(()=>{updateBk();if(!UI.sheet&&!fieldFocused()&&!RUN.live&&(UI.tab==='plateau'||UI.tab==='prises')&&((bkBanner()!=='')!==!!document.querySelector('#view>.bk')))renderView(true)},30000);
 function bkBanner(){
   const n=realTakes();if(!n||RUN.live)return '';
   const since=n-(BKM.n||0),old=BKM.at&&Date.now()-BKM.at>45*60000;
@@ -686,7 +709,7 @@ async function doBackup(){
   const o={app:'langa-script',v:1,at:new Date().toISOString(),S:clone(S)};
   try{await DL.save({filename:'Langa_sauvegarde_'+stamp()+'.json',data:new Blob([JSON.stringify(o)],{type:'application/json'})});
     BKM={at:Date.now(),n:realTakes()};try{localStorage.setItem(LB,JSON.stringify(BKM))}catch(e){}
-    toast('Sauvegarde téléchargée.');renderView(true)}
+    toast('Sauvegarde téléchargée.');updateBk();renderView(true)}
   catch(e){if(!e||e.code!=='declined')toast('Sauvegarde impossible ici : exporte le PDF à la place.')}
 }
 function mergeData(src){
@@ -739,6 +762,7 @@ function renderTabs(){$('#tabs').innerHTML=TABS.map(t=>`<button class="tab" data
 function renderTop(){
   $('#days').innerHTML=DAYS.map(d=>`<button role="tab" data-act="day" data-day="${d.k}" aria-selected="${UI.day===d.k}"><b>${d.s}</b><small>${d.l}</small></button>`).join('');
   $('#skinB').textContent='Style : '+(UI.skin==='mac'?'macOS':'classique');
+  updateBk();
   $('#themeB').textContent='Thème : '+{auto:'auto',light:'jour',dark:'sombre',night:'nuit'}[UI.theme];
 }
 function applyTheme(){const r=document.documentElement;r.setAttribute('data-skin',UI.skin==='classic'?'classic':'mac');if(UI.theme==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',UI.theme)}
@@ -929,6 +953,7 @@ function vPrep(){
     const n=realTakes();
     body=`<div class="stack"><div class="card"><div class="lbl">Fichier de sauvegarde</div><p>${n} prise(s) en mémoire${BKM.at?' · dernière sauvegarde '+agoTxt(BKM.at):' · aucune sauvegarde faite'}.</p><p class="muted small" style="margin:6px 0 12px">Télécharge un fichier avec tout le tournage (prises, raccords, planning, photos). À faire après chaque bloc, et avant de fermer l’outil le soir.</p><div class="row"><button class="btn pri" data-act="backup">Sauvegarder maintenant</button><button class="btn" data-act="exportPdf">Exporter le PDF</button></div></div>
     <div class="card"><div class="lbl">Restaurer</div><p class="muted small" style="margin-bottom:12px">Si l’outil a perdu des prises, ou sur un autre appareil : choisis un fichier de sauvegarde. Rien n’est effacé, seules les données plus récentes sont ajoutées.</p><label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">Choisir un fichier…<input type="file" id="bkFile" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
+    <div class="card"><div class="lbl">Affichage</div><p class="muted small" style="margin-bottom:12px">Si l’outil est lent sur cet appareil, repasse au style classique.</p><div class="row"><button class="btn" data-act="skin">Style : ${UI.skin==='mac'?'macOS (verre)':'classique'}</button><button class="btn" data-act="theme">Thème : ${{auto:'auto',light:'jour',dark:'sombre',night:'nuit'}[UI.theme]}</button></div></div>
     <div class="card"><div class="lbl">Protections en place</div><ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px"><li>Chaque prise est enregistrée sur l’appareil dès que tu la coupes. Si la page plante ou se recharge, la prise en cours reprend avec son chrono.</li><li>Une seconde copie est gardée à part dans l’appareil. Elle est rechargée toute seule si la première disparaît.</li><li>Un rappel s’affiche toutes les 5 prises ou 45 minutes.</li></ul><p class="muted small" style="margin-top:10px">Ne vide pas les données de Safari et n’utilise pas la navigation privée : tout serait perdu, sauf le fichier de sauvegarde.</p></div></div>`}
   else if(UI.prepTab==='reg'){
     const nt=liveOf('takes').filter(t=>t.test).length,nr=liveOf('takes').filter(t=>!t.test).length;
@@ -1197,8 +1222,8 @@ async function download(name,data){try{await DL.save({filename:name,data});toast
 const ACT={
   tab(el){UI.tab=el.dataset.tab;renderTabs();renderView();$('#view').scrollTop=0},
   day(el){if(RUN.live){toast('Coupe la prise en cours avant de changer de jour.');return}UI.day=el.dataset.day;saveUI();renderTop();renderView()},
-  skin(){UI.skin=UI.skin==='mac'?'classic':'mac';saveUI();applyTheme();renderTop()},
-  theme(){const o=['auto','light','dark','night'];UI.theme=o[(o.indexOf(UI.theme)+1)%o.length];saveUI();applyTheme();renderTop()},
+  skin(){UI.skin=UI.skin==='mac'?'classic':'mac';saveUI();applyTheme();renderTop();if(UI.tab==='prep')renderView(true)},
+  theme(){const o=['auto','light','dark','night'];UI.theme=o[(o.indexOf(UI.theme)+1)%o.length];saveUI();applyTheme();renderTop();if(UI.tab==='prep')renderView(true)},
   syncInfo(){toast({local:'Les données restent sur cet appareil. La synchro n’est pas disponible ici.',wait:'Synchro en cours…',ok:'Tout est synchronisé entre tes appareils.',slow:'Pas de réponse du réseau. Tout est gardé sur l’appareil et partira dès que ça revient.',err:'Une écriture a échoué. Elle sera retentée toute seule.'}[syncSt])},
   bloc(el){if(RUN.live)return;UI.bloc=el.dataset.bloc;saveUI();renderView(true)},
   practice(){UI.practice=!UI.practice;saveUI();renderView(true)},
