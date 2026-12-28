@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Script live session Langa</title>
+<meta name="claude:search" content="Outil de script et d'assistant réalisateur pour un tournage de live session (un jour de tournage, deux jours d'installation et de démontage). Il sert à lancer chaque prise avec un feu vert plateau et un chrono, noter des remarques horodatées, cocher les moments forts, juger la prise, garder les raccords en photo et copier un rapport du jour. Pensé pour iPad et ordinateur, avec un mode nuit très sombre pour les plateaux dans le noir. Autres noms : journal de prises, rapport de script, continuité.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Plan : tableau de bord de plateau. Orange chaud = Temps 1, bleu froid = Dark Night. Une colonne sur téléphone, deux sur iPad paysage et ordinateur. */
+:root{
+  --bg:#EDEFF2;--surf:#FFFFFF;--surf2:#F3F5F7;--ink:#13181E;--mut:#56616D;--line:#D3D9DF;
+  --warm:#C24E0C;--on-warm:#FFFFFF;--cold:#2B6AA0;
+  --good:#1D8350;--on-good:#FFFFFF;--warn:#A86A06;--on-warn:#FFFFFF;--bad:#C93636;--on-bad:#FFFFFF;
+  --b1:#D9601A;--b2:#9C8158;--b3:#2B6AA0;--b4:#7A68A8;--b5:#69737E;
+  --f-d:'Barlow Condensed','Arial Narrow',sans-serif;--f-b:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;--f-m:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  --r:14px;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-theme="night"]){
+  --bg:#0D1013;--surf:#161A1F;--surf2:#1E242A;--ink:#E7EBEE;--mut:#9099A4;--line:#2C343C;
+  --warm:#F08A3E;--on-warm:#1A0E04;--cold:#6FA8DC;
+  --good:#3FB27A;--on-good:#04170D;--warn:#E0A33A;--on-warn:#1C1202;--bad:#EE6262;--on-bad:#1E0505;
+  --b1:#F08A3E;--b2:#C9B28A;--b3:#6FA8DC;--b4:#A898D6;--b5:#8C96A1;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D1013;--surf:#161A1F;--surf2:#1E242A;--ink:#E7EBEE;--mut:#9099A4;--line:#2C343C;
+  --warm:#F08A3E;--on-warm:#1A0E04;--cold:#6FA8DC;
+  --good:#3FB27A;--on-good:#04170D;--warn:#E0A33A;--on-warn:#1C1202;--bad:#EE6262;--on-bad:#1E0505;
+  --b1:#F08A3E;--b2:#C9B28A;--b3:#6FA8DC;--b4:#A898D6;--b5:#8C96A1;color-scheme:dark}
+:root[data-theme="night"]{
+  --bg:#060000;--surf:#0F0302;--surf2:#190604;--ink:#C9503A;--mut:#8A3A2C;--line:#2E0E0A;
+  --warm:#B03A22;--on-warm:#0A0000;--cold:#C9503A;
+  --good:#8E6A18;--on-good:#0A0000;--warn:#A5521C;--on-warn:#0A0000;--bad:#B8321F;--on-bad:#0A0000;
+  --b1:#C9503A;--b2:#9A5A3C;--b3:#8A3A2C;--b4:#A5521C;--b5:#6E2C20;color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand"><b>LANGA</b><span>Script · live session</span></div>
+    <div class="days" id="days" role="tablist" aria-label="Jour de tournage"></div>
+    <button class="sync" id="sync" data-act="syncInfo" title="État de la synchronisation"><i></i><span id="syncT">Sur cet appareil</span></button>
+    <button class="themeb" id="themeB" data-act="theme" title="Changer l'affichage"></button>
+    <button class="skinb" id="skinB" data-act="skin" title="Changer de style"></button>
+  </header>
+  <main id="view"></main>
+  <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+</div>
+<div id="sheetRoot"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:500 16px/1.45 var(--f-b);-webkit-text-size-adjust:100%;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+input,textarea,select{font:inherit;color:inherit;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--cold);outline-offset:2px}
+h2,h3,p{margin:0}
+#app{height:100%;display:flex;flex-direction:column}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));background:var(--surf);border-bottom:1px solid var(--line)}
+.brand{display:flex;flex-direction:column;line-height:1;margin-right:auto}
+.brand b{font:700 26px var(--f-d);letter-spacing:.1em}
+.brand span{font:600 11px var(--f-b);letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin-top:3px}
+.days{display:flex;gap:6px}
+.days button{min-width:62px;min-height:46px;padding:2px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--surf2);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.days button b{font:700 18px var(--f-d);letter-spacing:.04em}
+.days button small{font-size:11px;color:var(--mut);font-weight:600}
+.days button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.days button[aria-selected=true] small{color:inherit;opacity:.8}
+.sync{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--surf2);font-size:13px;font-weight:600;color:var(--mut)}
+.sync i{width:10px;height:10px;border-radius:50%;background:var(--mut)}
+.sync.ok i{background:var(--good)}.sync.wait i{background:var(--warn)}.sync.err i,.sync.slow i{background:var(--bad)}
+.themeb{min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surf2);font-size:13px;font-weight:600}
+#view{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:16px max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left))}
+#view>*{max-width:1180px;margin-left:auto;margin-right:auto}
+.tabs{display:flex;background:var(--surf);border-top:1px solid var(--line);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.tab{flex:1;min-height:60px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mut);font-size:12px;font-weight:600}
+.tab svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tab[aria-current=true]{color:var(--ink);box-shadow:inset 0 3px 0 var(--warm)}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.lbl{font:600 12px var(--f-b);letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin-bottom:10px}
+.muted{color:var(--mut)}
+.small{font-size:14px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:46px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--surf2);font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip .dot{width:12px;height:12px;border-radius:50%;background:var(--c,var(--mut));flex:none}
+.btn{min-height:48px;padding:0 18px;border-radius:12px;border:1.5px solid var(--line);background:var(--surf2);font-weight:600}
+.btn.pri{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn.bad{border-color:var(--bad);color:var(--bad)}
+.btn.badf{background:var(--bad);border-color:var(--bad);color:var(--on-bad)}
+.btn.ghost{background:none}
+.btn[disabled]{opacity:.45}
+input[type=text],textarea,select{width:100%;min-height:48px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surf2);color:var(--ink)}
+textarea{min-height:96px;resize:vertical}
+/* plateau */
+.pl{display:flex;flex-direction:column;gap:14px}
+.pl-col{display:contents}
+@media (min-width:900px){.pl{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}.pl-col{display:flex;flex-direction:column;gap:14px;min-width:0}}
+.steps{display:flex;gap:6px;list-style:none;margin:0;padding:0}
+.steps li{flex:1;padding:8px 10px;border-radius:10px;background:var(--surf2);border:1.5px solid var(--line);font-size:13px;font-weight:600;color:var(--mut);display:flex;gap:8px;align-items:center}
+.steps li b{font:700 18px var(--f-d)}
+.steps li.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.bname{margin-top:10px;font-size:15px}
+.slate{display:flex;flex-direction:column;gap:14px}
+.slate-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.takeno{font:700 clamp(44px,9vw,76px)/.95 var(--f-d);letter-spacing:.02em;text-transform:uppercase;padding-left:14px;border-left:8px solid var(--c,var(--ink))}
+.takeno small{display:block;font:600 13px var(--f-b);letter-spacing:.08em;color:var(--mut);margin-top:6px}
+.clock{font:500 clamp(40px,8vw,64px)/1 var(--f-m);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.clock.idle{color:var(--mut)}
+.go{width:100%;min-height:88px;border-radius:16px;border:0;background:var(--warm);color:var(--on-warm);font:700 38px var(--f-d);letter-spacing:.1em;text-transform:uppercase}
+.go.stop{background:var(--bad);color:var(--on-bad)}
+.go small{display:block;font:600 13px var(--f-b);letter-spacing:.06em;opacity:.9;text-transform:none}
+.live-flag{display:inline-flex;align-items:center;gap:8px;font:700 14px var(--f-b);letter-spacing:.1em;color:var(--bad)}
+.live-flag i{width:12px;height:12px;border-radius:50%;background:var(--bad);animation:pulse 1.1s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.gg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.g{min-height:68px;padding:6px 8px;border-radius:12px;border:2px solid var(--line);background:var(--surf2);font-weight:600;font-size:15px;line-height:1.2}
+.g.on{background:var(--good);border-color:var(--good);color:var(--on-good)}
+.evb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:520px){.evb{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.evb button{min-height:80px;border-radius:14px;border:0;font:700 19px/1.05 var(--f-d);letter-spacing:.02em;text-transform:uppercase;padding:0 4px}
+.evb .nt{background:var(--surf2);border:2px solid var(--line);color:var(--ink)}
+.evb .ok{background:var(--good);color:var(--on-good)}.evb .rev{background:var(--warn);color:var(--on-warn)}.evb .pb{background:var(--bad);color:var(--on-bad)}
+.evb small{display:block;font:600 11px var(--f-b);opacity:.85;letter-spacing:.04em;text-transform:none}
+.evl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
+.evl .ev,.evrow{display:grid;grid-template-columns:62px 1fr;gap:10px;padding:10px;border-radius:10px;background:var(--surf2);border:0;border-left:6px solid var(--mut);align-items:start;width:100%;text-align:left;min-height:48px}
+.evl .ev.k-ok{border-left-color:var(--good)}.evl .ev.k-rev{border-left-color:var(--warn)}.evl .ev.k-pb{border-left-color:var(--bad)}
+.evl .ev.sel{outline:2px solid var(--ink);outline-offset:-2px}
+.evt{font:500 14px var(--f-m);color:var(--mut)}
+.evx b{font-weight:600}
+.mom{display:flex;gap:12px;align-items:center;width:100%;min-height:58px;text-align:left;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surf2)}
+.mom .mk{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:700;flex:none;background:var(--surf)}
+.mom.s1{border-color:var(--good)}.mom.s1 .mk{background:var(--good);border-color:var(--good);color:var(--on-good)}
+.mom.s-1{border-color:var(--bad)}.mom.s-1 .mk{background:var(--bad);border-color:var(--bad);color:var(--on-bad)}
+.moms{display:flex;flex-direction:column;gap:8px}
+.remind{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.remind li{padding:10px 12px;border-radius:10px;background:var(--surf2);border-left:6px solid var(--c,var(--mut))}
+.sw{display:flex;align-items:center;gap:12px;min-height:48px}
+.sw button{width:56px;height:32px;border-radius:999px;border:2px solid var(--line);background:var(--surf2);position:relative;flex:none}
+.sw button::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--mut);transition:left .15s}
+.sw button[aria-checked=true]{background:var(--warn);border-color:var(--warn)}
+.sw button[aria-checked=true]::after{left:27px;background:var(--on-warn)}
+.banner{padding:10px 14px;border-radius:12px;background:var(--warn);color:var(--on-warn);font-weight:600}
+/* prises */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stat{padding:10px;border-radius:12px;background:var(--surf);border:1px solid var(--line);text-align:center}
+.stat b{display:block;font:700 30px/1 var(--f-d)}
+.stat span{font-size:12px;color:var(--mut);font-weight:600}
+.takes{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.take{display:flex;flex-direction:column;gap:6px;text-align:left;padding:14px;border-radius:var(--r);border:1px solid var(--line);background:var(--surf);border-left:8px solid var(--c,var(--mut));min-height:92px}
+.take .h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.take .id{font:700 28px/1 var(--f-d);letter-spacing:.03em}
+.take .m{font:500 13px var(--f-m);color:var(--mut)}
+.take .n{font-size:14px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border:1.5px solid var(--line);color:var(--mut)}
+.pill.v-bp{background:var(--good);border-color:var(--good);color:var(--on-good)}
+.pill.v-sec{background:var(--warn);border-color:var(--warn);color:var(--on-warn)}
+.pill.v-ng{background:var(--bad);border-color:var(--bad);color:var(--on-bad)}
+.pill.v-fd{background:var(--mut);border-color:var(--mut);color:var(--bg)}
+.pill.test{border-color:var(--warn);color:var(--warn)}
+.star{color:var(--warn);font-weight:700}
+.empty{padding:28px 18px;text-align:center;border:2px dashed var(--line);border-radius:var(--r);color:var(--mut)}
+.empty p+p,.empty p+.btn{margin-top:12px}
+/* conducteur */
+details.tab-d{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);border-left:8px solid var(--c,var(--mut))}
+details.tab-d>summary{list-style:none;cursor:pointer;padding:14px 16px;min-height:64px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+details.tab-d>summary::-webkit-details-marker{display:none}
+details.tab-d>summary b{font:700 28px/1 var(--f-d);letter-spacing:.04em;text-transform:uppercase}
+details.tab-d>summary span{font-size:14px;color:var(--mut)}
+details.tab-d[open]>summary{border-bottom:1px solid var(--line)}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:6px 14px;padding:14px 16px;margin:0}
+.kv dt{font:600 12px var(--f-b);letter-spacing:.08em;text-transform:uppercase;color:var(--mut);padding-top:3px}
+.kv dd{margin:0}
+.kv .hl{font-weight:600}
+.ni{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;border:1px solid var(--line);font-size:10px;font-weight:700;color:var(--mut);vertical-align:2px}
+@media (max-width:560px){.kv{grid-template-columns:1fr}}
+.steps-n{margin:0;padding:14px 16px 14px 36px;display:flex;flex-direction:column;gap:8px}
+/* raccords */
+.rl{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.rc{display:flex;gap:12px;text-align:left;padding:12px;border-radius:var(--r);border:1px solid var(--line);background:var(--surf);min-height:96px}
+.rc img{width:84px;height:84px;object-fit:cover;border-radius:10px;flex:none;background:var(--surf2)}
+.rc .ph{width:84px;height:84px;border-radius:10px;flex:none;background:var(--surf2);display:grid;place-items:center;color:var(--mut);font-size:12px;text-align:center}
+.rc b{font:700 22px/1 var(--f-d);letter-spacing:.03em;text-transform:uppercase}
+.rc .cat{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-top:4px}
+.ph-prev{width:100%;max-height:340px;object-fit:contain;border-radius:12px;background:var(--surf2)}
+/* préparer */
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.chk:last-child{border-bottom:0}
+.chk .box{width:34px;height:34px;border-radius:10px;border:2px solid var(--line);background:var(--surf2);display:grid;place-items:center;font-weight:700;flex:none}
+.chk .box[aria-pressed=true]{background:var(--good);border-color:var(--good);color:var(--on-good)}
+.chk .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.chk.done .t{color:var(--mut);text-decoration:line-through}
+.chk input[type=text]{min-height:42px;font-size:15px}
+.prog{height:10px;border-radius:999px;background:var(--surf2);overflow:hidden;border:1px solid var(--line)}
+.prog i{display:block;height:100%;background:var(--good)}
+.guide h3{font:700 24px/1 var(--f-d);letter-spacing:.04em;text-transform:uppercase;margin-bottom:10px}
+.guide p+p,.guide ul+p,.guide p+ul{margin-top:10px}
+.guide ul,.guide ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+.guide dl{display:grid;grid-template-columns:150px 1fr;gap:8px 14px;margin:0}
+.guide dt{font-weight:700}.guide dd{margin:0}
+@media (max-width:560px){.guide dl{grid-template-columns:1fr}}
+.say{padding:10px 12px;border-radius:10px;background:var(--surf2);border-left:6px solid var(--warm);font-weight:600}
+.pt{display:grid;grid-template-columns:62px 1fr 44px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.pt input[data-f=plantime]{padding:6px;font-family:var(--f-m);font-size:15px;text-align:center}
+/* feuilles */
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40}
+.sheet{position:fixed;z-index:41;inset:0;background:var(--bg);display:flex;flex-direction:column}
+@media (min-width:900px){.sheet{inset:24px 24px 24px auto;width:min(740px,62vw);border-radius:18px;border:1px solid var(--line);overflow:hidden}}
+.sh-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(12px,env(safe-area-inset-top)) 16px 12px;background:var(--surf);border-bottom:1px solid var(--line)}
+.sh-head .takeno{font-size:clamp(36px,7vw,52px)}
+.sh-body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:16px 16px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:20px}
+.sh-body h3{font:700 20px/1 var(--f-d);letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px}
+.verd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.verd button{min-height:78px;border-radius:14px;border:2px solid var(--line);background:var(--surf2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.verd button b{font:700 24px var(--f-d);letter-spacing:.05em;text-transform:uppercase}
+.verd button small{font-size:12px;color:var(--mut);font-weight:600}
+.verd button[aria-pressed=true]{color:#fff}
+.verd button[aria-pressed=true] small{color:inherit;opacity:.9}
+.verd .bp[aria-pressed=true]{background:var(--good);border-color:var(--good);color:var(--on-good)}
+.verd .sec[aria-pressed=true]{background:var(--warn);border-color:var(--warn);color:var(--on-warn)}
+.verd .ng[aria-pressed=true]{background:var(--bad);border-color:var(--bad);color:var(--on-bad)}
+.verd .fd[aria-pressed=true]{background:var(--mut);border-color:var(--mut);color:var(--bg)}
+.hint3{padding:12px 14px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600}
+.rep{min-height:46vh;font:500 13px/1.5 var(--f-m);white-space:pre-wrap}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(560px,92vw);padding:12px 18px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+.hide{display:none!important}
+@media (pointer:coarse){.hide-touch{display:none}}
+@media (max-width:560px){.brand span,.sync span{display:none}.days button{min-width:52px}.sync{padding:0 15px}}
+/* ───── Habillage macOS (data-skin="mac"). Le style classique reste disponible. ───── */
+html[data-skin=mac]{
+  --f-d:-apple-system,BlinkMacSystemFont,'SF Pro Display','SF Pro Text','Helvetica Neue',system-ui,sans-serif;
+  --f-b:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',system-ui,sans-serif;
+  --f-m:ui-monospace,'SF Mono',Menlo,monospace;
+  --bg:#F5F5F7;--surf:#FFFFFF;--surf2:#EFEFF4;--ink:#1D1D1F;--mut:#6E6E73;--line:rgba(0,0,0,.12);
+  --warm:#E0560B;--on-warm:#fff;--cold:#007AFF;--acc:#007AFF;--acc-t:#fff;--side:rgba(232,232,237,.92);--bar:rgba(246,246,248,.82);--seg-on:#fff;
+  --good:#248A3D;--warn:#B25000;--bad:#D70015;--r:12px;
+}
+html[data-skin=mac][data-theme=dark]{
+  --bg:#1E1E1E;--surf:#2A2A2C;--surf2:#3A3A3C;--ink:#F5F5F7;--mut:#A1A1A6;--line:rgba(255,255,255,.14);
+  --warm:#FF9F0A;--on-warm:#1A0E04;--cold:#0A84FF;--acc:#0A84FF;--acc-t:#fff;--side:rgba(40,40,42,.92);--bar:rgba(44,44,46,.82);--seg-on:#636366;
+  --good:#32D74B;--on-good:#04170D;--warn:#FFD60A;--on-warn:#1C1202;--bad:#FF453A;--on-bad:#1E0505;
+  --b1:#FF9F0A;--b2:#C9B28A;--b3:#64D2FF;--b4:#BF5AF2;--b5:#98989D;color-scheme:dark}
+@media (prefers-color-scheme:dark){html[data-skin=mac]:not([data-theme=light]):not([data-theme=night]){
+  --bg:#1E1E1E;--surf:#2A2A2C;--surf2:#3A3A3C;--ink:#F5F5F7;--mut:#A1A1A6;--line:rgba(255,255,255,.14);
+  --warm:#FF9F0A;--on-warm:#1A0E04;--cold:#0A84FF;--acc:#0A84FF;--acc-t:#fff;--side:rgba(40,40,42,.92);--bar:rgba(44,44,46,.82);--seg-on:#636366;
+  --good:#32D74B;--on-good:#04170D;--warn:#FFD60A;--on-warn:#1C1202;--bad:#FF453A;--on-bad:#1E0505;
+  --b1:#FF9F0A;--b2:#C9B28A;--b3:#64D2FF;--b4:#BF5AF2;--b5:#98989D;color-scheme:dark}}
+html[data-skin=mac][data-theme=night]{--acc:#B03A22;--acc-t:#0A0000;--side:#0A0201;--bar:#0A0201;--seg-on:#2E0E0A}
+html[data-skin=mac] body{font-weight:400;font-size:15px;-webkit-font-smoothing:antialiased}
+html[data-skin=mac] :focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 55%,transparent);outline-offset:1px}
+/* barre d'outils */
+html[data-skin=mac] .top{background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);border-bottom:1px solid var(--line);gap:8px 12px;position:relative;z-index:5}
+html[data-skin=mac] .brand b{font:600 15px var(--f-d);letter-spacing:0}
+html[data-skin=mac] .brand span{font:400 11px var(--f-b);letter-spacing:0;text-transform:none;margin-top:2px}
+html[data-skin=mac] .days{background:var(--surf2);border-radius:9px;padding:2px;gap:2px}
+html[data-skin=mac] .days button{border:0;background:none;border-radius:7px;min-height:38px;min-width:78px;padding:2px 12px}
+html[data-skin=mac] .days button b{font:600 13px var(--f-b);letter-spacing:0}
+html[data-skin=mac] .days button small{font-size:11px;font-weight:400}
+html[data-skin=mac] .days button[aria-selected=true]{background:var(--seg-on);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.06)}
+html[data-skin=mac] .days button[aria-selected=true] small{opacity:1;color:var(--mut)}
+html[data-skin=mac] .sync,html[data-skin=mac] .themeb,html[data-skin=mac] .skinb{min-height:34px;border:0;background:var(--surf2);border-radius:8px;font:500 12px var(--f-b);padding:0 11px}
+.skinb{min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surf2);font-size:13px;font-weight:600}
+@media (min-width:900px){
+  html[data-skin=mac] .brand::before{content:"";display:block;width:12px;height:12px;border-radius:50%;background:#FF5F57;box-shadow:20px 0 0 #FEBC2E,40px 0 0 #28C840;margin:0 60px 0 0;position:absolute;left:16px;top:50%;transform:translateY(-50%)}
+  html[data-skin=mac] .brand{padding-left:76px;position:static}
+  html[data-skin=mac] .top{padding-left:16px}
+  html[data-skin=mac] #app{display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  html[data-skin=mac] .top{grid-column:1/-1;grid-row:1}
+  html[data-skin=mac] .tabs{grid-column:1;grid-row:2;flex-direction:column;justify-content:flex-start;gap:2px;padding:12px 10px;background:var(--side);border-top:0;border-right:1px solid var(--line);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+  html[data-skin=mac] .tab{flex:none;flex-direction:row;justify-content:flex-start;gap:10px;min-height:38px;padding:0 10px;border-radius:7px;font-size:14px;font-weight:500;color:var(--ink)}
+  html[data-skin=mac] .tab svg{width:20px;height:20px;color:var(--acc);stroke-width:1.7}
+  html[data-skin=mac] .tab[aria-current=true]{background:color-mix(in srgb,var(--ink) 10%,transparent);box-shadow:none;color:var(--ink)}
+  html[data-skin=mac] #view{grid-column:2;grid-row:2}
+  html[data-skin=mac] #toast{bottom:28px}
+}
+@media (max-width:899px){
+  html[data-skin=mac] .tabs{background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);border-top:1px solid var(--line)}
+  html[data-skin=mac] .tab{font-size:10.5px;font-weight:500}
+  html[data-skin=mac] .tab[aria-current=true]{color:var(--acc);box-shadow:none}
+}
+/* cartes, boutons, champs */
+html[data-skin=mac] .card,html[data-skin=mac] .stat,html[data-skin=mac] .take,html[data-skin=mac] .rc,html[data-skin=mac] details.tab-d{border:0;box-shadow:0 0 0 .5px var(--line),0 1px 3px rgba(0,0,0,.07)}
+html[data-skin=mac] .take{border-left:5px solid var(--c,var(--mut))}
+html[data-skin=mac] details.tab-d{border-left:5px solid var(--c,var(--mut))}
+html[data-skin=mac] .lbl{font:600 11px var(--f-b);letter-spacing:.04em}
+html[data-skin=mac] .btn,html[data-skin=mac] .chip{border:0;box-shadow:0 0 0 .5px var(--line),0 1px 1.5px rgba(0,0,0,.08);background:var(--surf);font-weight:500;border-radius:8px;min-height:40px}
+html[data-skin=mac] .chip{border-radius:999px}
+html[data-skin=mac] .btn{min-height:42px}
+html[data-skin=mac] .btn.pri,html[data-skin=mac] .chip[aria-pressed=true]{background:var(--acc);color:var(--acc-t);box-shadow:none}
+html[data-skin=mac] .btn.bad{box-shadow:0 0 0 1px var(--bad);color:var(--bad);background:var(--surf)}
+html[data-skin=mac] .btn.badf{background:var(--bad);color:var(--on-bad,#fff);box-shadow:none}
+html[data-skin=mac] .btn.ghost{background:none;box-shadow:none}
+html[data-skin=mac] input[type=text],html[data-skin=mac] textarea,html[data-skin=mac] select{border:0;border-radius:8px;background:var(--surf);box-shadow:inset 0 0 0 .5px var(--line),0 0 0 .5px var(--line);min-height:40px}
+html[data-skin=mac] input[type=text]:focus,html[data-skin=mac] textarea:focus{outline:3px solid color-mix(in srgb,var(--acc) 45%,transparent);outline-offset:0;box-shadow:0 0 0 1px var(--acc)}
+html[data-skin=mac] .steps li{border:0;border-radius:8px;font-weight:500}
+html[data-skin=mac] .steps li b{font:600 15px var(--f-b)}
+html[data-skin=mac] .steps li.on{background:var(--acc);color:var(--acc-t)}
+html[data-skin=mac] .hint3{background:var(--acc);color:var(--acc-t);border-radius:10px}
+/* titres : SF au lieu de la condensée, sans capitales */
+html[data-skin=mac] .takeno{font:700 clamp(36px,7vw,56px)/1 var(--f-d);letter-spacing:-.02em;text-transform:none;border-left-width:5px}
+html[data-skin=mac] .takeno small{font:500 13px var(--f-b);letter-spacing:0;text-transform:none}
+html[data-skin=mac] .clock{font-weight:400;letter-spacing:-.03em}
+html[data-skin=mac] .go{min-height:68px;border-radius:12px;font:600 22px var(--f-d);letter-spacing:0;text-transform:none;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+html[data-skin=mac] .go small{font:400 13px var(--f-b);letter-spacing:0}
+html[data-skin=mac] .g{border:0;border-radius:10px;box-shadow:0 0 0 .5px var(--line),0 1px 1.5px rgba(0,0,0,.08);background:var(--surf);font-weight:500}
+html[data-skin=mac] .g.on{background:var(--good);box-shadow:none}
+html[data-skin=mac] .evb button{font:600 16px/1.1 var(--f-d);letter-spacing:0;text-transform:none;border-radius:12px;min-height:72px}
+html[data-skin=mac] .evb .nt{border:0;background:var(--surf);box-shadow:0 0 0 .5px var(--line),0 1px 1.5px rgba(0,0,0,.08)}
+html[data-skin=mac] .evl .ev,html[data-skin=mac] .evrow,html[data-skin=mac] .remind li,html[data-skin=mac] .say{border-radius:8px}
+html[data-skin=mac] .mom{border:0;border-radius:10px;background:var(--surf);box-shadow:0 0 0 .5px var(--line)}
+html[data-skin=mac] .mom.s1{box-shadow:0 0 0 1.5px var(--good)}html[data-skin=mac] .mom.s-1{box-shadow:0 0 0 1.5px var(--bad)}
+html[data-skin=mac] .sw button{border:0;background:color-mix(in srgb,var(--mut) 35%,transparent)}
+html[data-skin=mac] .sw button::after{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+html[data-skin=mac] .sw button[aria-checked=true]{background:var(--good)}
+html[data-skin=mac] .sw button[aria-checked=true]::after{background:#fff}
+html[data-skin=mac] .stat b{font:600 28px/1 var(--f-d)}
+html[data-skin=mac] .take .id{font:700 22px/1 var(--f-d);letter-spacing:-.01em}
+html[data-skin=mac] .pill{border:0;background:var(--surf2);font:600 11px var(--f-b);letter-spacing:.02em;text-transform:none}
+html[data-skin=mac] .pill.test{background:none;box-shadow:inset 0 0 0 1px var(--warn)}
+html[data-skin=mac] details.tab-d>summary b{font:600 19px/1.1 var(--f-d);letter-spacing:-.01em;text-transform:none}
+html[data-skin=mac] .kv dt{font:600 11px var(--f-b);letter-spacing:.03em}
+html[data-skin=mac] .rc b{font:600 17px/1.1 var(--f-d);letter-spacing:0;text-transform:none}
+html[data-skin=mac] .guide h3,html[data-skin=mac] .sh-body h3{font:600 17px/1.2 var(--f-d);letter-spacing:-.01em;text-transform:none}
+html[data-skin=mac] .chk .box{border:0;background:var(--surf);box-shadow:inset 0 0 0 1.5px var(--line);border-radius:50%}
+html[data-skin=mac] .chk .box[aria-pressed=true]{background:var(--acc);box-shadow:none;color:var(--acc-t)}
+html[data-skin=mac] .prog{border:0}html[data-skin=mac] .prog i{background:var(--acc)}
+html[data-skin=mac] .empty{border:1.5px dashed var(--line);border-radius:12px}
+html[data-skin=mac] .banner{border-radius:10px}
+/* feuilles : fenêtre flottante */
+html[data-skin=mac] .sheet-bg{background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+html[data-skin=mac] .sh-head{background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px)}
+@media (min-width:900px){html[data-skin=mac] .sheet{border:0;border-radius:12px;box-shadow:0 0 0 .5px rgba(0,0,0,.25),0 22px 60px rgba(0,0,0,.35)}}
+html[data-skin=mac] .verd button{border:0;border-radius:12px;background:var(--surf);box-shadow:0 0 0 .5px var(--line),0 1px 1.5px rgba(0,0,0,.08);min-height:70px}
+html[data-skin=mac] .verd button b{font:600 19px var(--f-d);letter-spacing:0;text-transform:none}
+html[data-skin=mac] .verd button[aria-pressed=true]{box-shadow:none}
+html[data-skin=mac] #toast{background:rgba(40,40,42,.92);color:#fff;border-radius:10px;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);font-weight:500;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+@media (max-width:560px){html[data-skin=mac] .days button{min-width:56px}}
+</style>
+
+<script>
+(function(){
+'use strict';
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0');
+const hm=v=>{const m=String(v).trim().match(/^(\d{1,2})\s*(?:[:hH.]\s*(\d{1,2})?|(\d{2}))?$/);if(!m)return null;const h=+m[1],mi=+(m[2]||m[3]||0);return h<24&&mi<60?p2(h)+':'+p2(mi):null};
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+/* ───────── Données du projet ───────── */
+const DAYS=[{k:'2026-12-27',s:'Installation',l:'Dim. 27',kind:'installation'},{k:'2026-12-28',s:'Installation',l:'Lun. 28',kind:'installation'},{k:'2026-12-29',s:'Tournage',l:'Mar. 29',shoot:true}];
+const SHOOT=DAYS.find(d=>d.shoot).k;
+const isShoot=k=>k===SHOOT;
+const BLOCS=[
+ {id:'B1',short:'B1',name:'Intro · Détresse II · Process',col:'var(--b1)'},
+ {id:'B2',short:'B2',name:'Lesté',col:'var(--b2)'},
+ {id:'B3',short:'B3',name:'Dark Night et fin',col:'var(--b3)'},
+ {id:'MON',short:'Monde',name:'Monde (reprise)',col:'var(--b4)'},
+ {id:'AUT',short:'Autre',name:'Photos presse, making-of, autre',col:'var(--b5)'}
+];
+const MOM={
+ B1:[['b1a','Intro : Langa arrive au plateau pile à la fin de la voix off'],
+     ['b1b','Synchro : l’intro sert de point de synchro (clap ou top)'],
+     ['b1c','Détresse II : guitare sobre au début, puis tout le monde entre ensemble'],
+     ['b1d','Détresse II : les lumières entrent progressivement, musiciens révélés'],
+     ['b1e','Détresse II vers Process : enchaînement direct, le pianiste module, lumière resserrée sur le beat switch'],
+     ['b1f','Process : regards à la CAM A sur les phrases clés et le refrain'],
+     ['b1g','Process : Langa va voir les musiciens sur les breaks (repères au sol)'],
+     ['b1h','Process : même effet lumière sur chaque break de batterie'],
+     ['b1i','Fin de Process : Langa quitte la caméra et rejoint le tabouret']],
+ B2:[['b2a','Langa assis sur le tabouret, pied de micro, dos à la caméra au départ'],
+     ['b2b','Carré descendu et allumé, douche de la MegaPointe du pont'],
+     ['b2c','Pianiste éclairé sur le piano-voix'],
+     ['b2d','Musiciens révélés un par un sur leurs solos (2 mesures chacun)'],
+     ['b2e','Orange qui se désature vers le blanc'],
+     ['b2f','Aucun regard caméra de Langa'],
+     ['b2g','Carré immobile pendant toute la prise'],
+     ['b2h','Dernières notes : Langa assis sous la douche seule']],
+ B3:[['b3a','Noir, puis 3 à 4 s de silence : Langa se lève et sort du carré'],
+     ['b3b','Premières notes sans batterie : le technicien retire le micro à vue'],
+     ['b3c','Carré éteint, tout passe sur la LED et les lumières latérales'],
+     ['b3d','Langa hors champ au début, il entre ensuite'],
+     ['b3e','CAM A en plans fixes ou mouvement lent, elle ne suit plus Langa'],
+     ['b3f','LED : pulsation de cœur depuis les bords'],
+     ['b3g','Un seul regard caméra, sur la dernière phrase (l’adieu)'],
+     ['b3h','Fin : personne ne bouge pendant environ 10 s après la dernière note'],
+     ['b3i','Fin : « coupé », l’équipe envahit le plateau, Langa reste figé']],
+ MON:[['mona','Même décor que le live, autre fond'],['monb','Autre cadrage que le live']],
+ AUT:[]
+};
+const GREEN=[
+ {id:'sil',t:'Silence plateau'},{id:'lum',t:'Lumière et LED prêtes'},{id:'son',t:'Son : multipiste lancé'},
+ {id:'ca',t:'CAM A prête'},{id:'cb',t:'CAM B prête'},{id:'cc',t:'CAM C prête'},{id:'cd',t:'CAM D prête'},{id:'ce',t:'CAM E prête'},{id:'cf',t:'CAM F prête'},
+ {id:'lan',t:'Langa prêt'},{id:'mus',t:'Musiciens prêts'},{id:'clap',t:'Clap ou top synchro'}
+];
+const VERD=[
+ {id:'bp',t:'Bonne',h:'à garder'},{id:'sec',t:'Secours',h:'utilisable si besoin'},
+ {id:'ng',t:'Ratée',h:'à ne pas utiliser'},{id:'fd',t:'Faux départ',h:'arrêtée tout de suite'}
+];
+const VLAB={bp:'Bonne',sec:'Secours',ng:'Ratée',fd:'Faux départ'};
+const FLAGS=['Jeu','Musique','Image','Lumière / LED','Son','Raccord','Technique'];
+const TAGS=['Jeu','Musique','Cadre','Lumière / LED','Son','Raccord'];
+const EVL={ok:'Bon moment',rev:'À revoir',pb:'Problème',note:'Note'};
+const WHO=['Langa','Batterie','Basse','Guitare','Piano','Chanteuse','Plateau et décor','Autre'];
+const RCAT=['Tenue','Coiffure et maquillage','Accessoire','Position ou repère','Décor ou lumière','Autre'];
+
+const TABL=[
+ {t:'Intro',s:'Entrer dans les coulisses d’un vrai live',c:'var(--b1)',r:[
+  ['Langa','Part de la loge, marche jusqu’au plateau pendant la voix off, arrive pile à la fin du texte.',0,1],
+  ['Plateau et lumière','Carré déjà en haut. Plateau de nuit, Pixyline seule. Musiciens en place mais invisibles.'],
+  ['LED','Quasi éteinte.'],
+  ['CAM A','Approche progressive vers Langa, la personne à qui il raconte l’histoire.',1],
+  ['CAM B','Mains du pianiste, visage de Langa dans la lumière.',1],
+  ['CAM C','Large, plateau entier.'],
+  ['Enchaînement','Fin de la voix off, premier accord de Détresse II.',1],
+  ['À savoir','L’intro sert de point de synchro à chaque prise. Plan B si elle ne fonctionne pas : démarrer directement sur le plateau.']]},
+ {t:'Détresse II',s:'La rencontre · énergie moyenne',c:'var(--b1)',r:[
+  ['Langa','Détendu, debout, se déplace, sourit, échange des regards avec les musiciens.'],
+  ['Musique','La guitare reste sobre au début pour laisser le piano-voix poser le morceau, puis tout le monde entre ensemble.'],
+  ['Lumière et carré','Presque rien au départ : prolights et silhouettes. Carré fixe en haut, Pixyline douces, lumière chaude et diffuse. Les lumières entrent progressivement.'],
+  ['Musiciens','Chaque musicien s’allume à l’entrée de son instrument.',1],
+  ['LED','Dégradé orange qui s’élargit depuis le centre et découpe les musiciens en contre-jour.'],
+  ['CAM A','À distance au début, de plus en plus proche. Langa la regarde 2 ou 3 fois, brièvement, sur les phrases de déclaration.',1],
+  ['CAM B','Les complicités : regards, mains, sourires.',1],
+  ['CAM C','Large, le décor qui se remplit.',1],
+  ['Moment fort','Le premier refrain avec tout le groupe révélé.',1,1],
+  ['Enchaînement','Direct vers Process, BPM quasi identique, le pianiste module vers la nouvelle tonalité. Sur le beat switch, la lumière se resserre (totems coupés) et on se rapproche de Langa.']]},
+ {t:'Process',s:'Le conflit · premier pic d’énergie',c:'var(--b1)',r:[
+  ['Langa','S’adresse à la CAM A sur les phrases clés et le refrain. Intense dans le regard, sobre dans les gestes. Va voir les musiciens sur les breaks et le face-à-face guitare/basse. Repères au sol pour les interactions.'],
+  ['Lumière','Même orange, lumière plus dure, MegaPointes en face. Même effet lumière sur chaque break de batterie.'],
+  ['LED','Dégradés, aplats possibles sur les moments forts. Pas de texte.'],
+  ['CAM A','Face à face, regard caméra sur les phrases clés.'],
+  ['CAM B','Instruments sur les accents : frappes de batterie, attaques de basse.'],
+  ['CAM C','Large, frontal et symétrique.',1],
+  ['Moment fort','La phrase la plus dure, en regard caméra, sur le plan le plus serré du live.',1,1],
+  ['Enchaînement','Langa quitte la caméra et va s’asseoir dans le carré déjà descendu, dos à la caméra. Le cache de la transition reste à valider.']]},
+ {t:'Lesté',s:'La remise en question · énergie la plus basse',c:'var(--b2)',r:[
+  ['Langa','Assis sur un tabouret, pied de micro, dans le carré descendu. Regard bas.'],
+  ['Lumière et carré','Douche de la MegaPointe du pont, carré descendu et allumé, très contrasté. Pianiste éclairé sur le piano-voix, puis les musiciens révélés un par un sur leurs solos (2 mesures chacun). L’orange se désature vers le blanc.'],
+  ['LED','Quasi éteinte.'],
+  ['CAM A','De profil, de dos ou de trois-quarts arrière, lente et à distance. Aucun regard caméra.',1],
+  ['CAM B','Très serré : visage, mains sur le pied de micro.',1],
+  ['CAM C','Large frontal et symétrique, Langa au centre.',1],
+  ['Moment fort','La phrase de prise de conscience, à repérer avec Langa.',1,1],
+  ['Carré','Les moteurs ne tournent jamais à l’image. Hauteur à caler sur place. Fumée lourde : décision en attente.']]},
+ {t:'Dark Night',s:'La délivrance · rupture, libéré mais pas heureux',c:'var(--b3)',r:[
+  ['Langa','Hors champ au début, la place est aux musiciens. Il entre ensuite. Moment fort sur la dernière phrase (l’« adieu »).'],
+  ['Lumière','Carré éteint. Bleu, blanc, vert désaturés, contre-jour, lignes fortes. Moins de fondus, plus de stroboscope et de cuts.'],
+  ['LED','Pulsation de cœur depuis les bords : le cœur qui bat encore pour cette histoire.'],
+  ['CAM A','Plan fixe ou mouvement lent et symétrique.'],
+  ['CAM A, intention','Elle ne suit plus Langa : c’est lui qui entre et sort du cadre.',1],
+  ['CAM B','Silhouettes et détails en contre-jour.'],
+  ['CAM C','Large, frontal, symétrique.'],
+  ['Moment fort','Un seul regard caméra, sur la dernière phrase : un adieu.',1,1],
+  ['À savoir','Le silence doit être écrit dans l’arrangement et inscrit au timecode. Repère au sol phosphorescent pour que Langa sorte du carré dans le noir.',1]]}
+];
+const BASC=[
+ 'Dernières notes de Lesté : Langa assis, sous la douche seule.',
+ 'Noir et 3 à 4 s de silence. Langa se lève et sort du carré, laissé très faiblement allumé (on devine le tabouret et le micro).',
+ 'Premières notes de Dark Night (piano, moog, guitare, sans batterie) : un technicien retire le micro à vue, le carré s’éteint, tout passe sur la LED et les lumières latérales.'
+];
+const CAMS=[['CAM A','Johan','Mobile. C’est « la personne à qui Langa raconte l’histoire ».'],['CAM B','Edgar','Détails sur les musiciens.'],['CAM C','Fixe, Estevan en renfort','Toujours large, sur pied. Estevan (assistant CAM A) la reprend ou la recadre quand c’est nécessaire.'],['CAM D','À préciser','Rôle et opérateur à confirmer avec le réalisateur.'],['CAM E','À préciser','Rôle et opérateur à confirmer avec le réalisateur.'],['CAM F','À préciser','Rôle et opérateur à confirmer avec le réalisateur.']];
+
+const PREP=[
+ {g:'À récupérer',i:[
+  ['d1','Session Ableton avec les timecodes (structures figées)'],
+  ['d2','Paroles des 4 titres'],
+  ['d3','Texte et enregistrement de la voix off de l’intro'],
+  ['d4','Planning détaillé des jours d’installation et du tournage, avec photos presse et Monde'],
+  ['d5','Photos de garde-robe de Langa et des musiciens']]},
+ {g:'À préparer avec l’équipe',i:[
+  ['p1','Écouter les 4 titres et repérer avec Langa les phrases clés : regards caméra de Process, prise de conscience de Lesté, adieu de Dark Night'],
+  ['p2','Assister à une répétition pour voir le déroulé en vrai'],
+  ['p3','Caler avec le réalisateur les annonces plateau et le découpage en blocs'],
+  ['p4','Voir le parcours de l’intro (loge, plateau)']]},
+ {g:'Ton matériel',i:[
+  ['m1','iPad chargé, batterie externe et câble'],
+  ['m2','Ouvrir cet outil sur l’iPad et l’ordinateur, faire une prise d’entraînement et vérifier la synchro'],
+  ['m3','Carnet et stylo de secours'],
+  ['m4','Caler l’heure de l’iPad sur celle de la régie'],
+  ['m5','Vêtements chauds : décembre, dans un dépôt']]}
+];
+const PTS=[
+ {g:'Réunion de réalisation (26/11)',i:[
+  ['o1','Le découpage des prises en 3 blocs convient-il ?'],
+  ['o2','Transition Process vers Lesté : cache naturel (un musicien ou un manche passe devant la caméra, coupe) ou court fondu lumière ?'],
+  ['o3','Hauteur du carré sur Lesté : 1 à 1,5 m au-dessus de Langa, ou à mi-hauteur (environ 4 m) ?'],
+  ['o4','Fumée lourde sur Lesté : oui ou non ? (déclenchement, bruit du ventilateur dans les micros, rendu « télé »)'],
+  ['o5','Astera : toujours disponibles ? (16 au dossier de production, plus aucun en réunion)'],
+  ['o6','Pixyline : mode pixel ou mode frost ?'],
+  ['o7','Qui réalise les médias LED ?'],
+  ['o8','Plan B si l’intro en coulisses ne fonctionne pas : démarrer directement sur le plateau'],
+  ['o9','Créneaux photos presse et Monde dans le planning du tournage'],
+  ['o10','Estevan : quels moments pour la CAM C ? La caméra au sol sur Lesté n’a plus d’opérateur.'],
+  ['o11','Script : à désigner',1]]},
+ {g:'Note d’intention (17/11), à valider avec Langa',i:[
+  ['n1','Process : sur quelles phrases regarde-t-il l’objectif ?'],
+  ['n2','Lesté : quelle est la phrase de prise de conscience ?'],
+  ['n3','Voix off : texte au passé ? Enregistrée ou dite en direct ?'],
+  ['n4','La chanteuse a-t-elle un rôle dans l’histoire ?']]}
+];
+const PLANQ=['Installation','Photos presse','Monde (reprise)','Making-of','Repas','Pause','Répétition'];
+
+/* ───────── État ───────── */
+const LS='langa-script-v1',LU='langa-ui-v1',LR='langa-run-v1';
+let S={takes:{},racc:{},pts:{},prep:{},plan:{}};
+const today=(()=>{const d=new Date(Date.now()-6*36e5);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())})();
+let UI={tab:'plateau',day:DAYS.some(d=>d.k===today)?today:SHOOT,bloc:'B1',theme:'auto',skin:'mac',practice:false,filter:'all',prepTab:'guide',ptsOpen:false,sheet:null,dirty:false};
+let RUN={live:false,start:0,day:'',bloc:'B1',n:1,test:false,events:[],moments:{},green:{},sel:-1,cancelAsk:false};
+try{const a=JSON.parse(localStorage.getItem(LS)||'null');if(a)S=Object.assign(S,a)}catch(e){}
+try{const a=JSON.parse(localStorage.getItem(LU)||'null');if(a)Object.assign(UI,a,{sheet:null,dirty:false});if(a&&a.at!==today)UI.day=DAYS.some(d=>d.k===today)?today:SHOOT;if(!DAYS.some(d=>d.k===UI.day))UI.day=SHOOT}catch(e){}
+try{const a=JSON.parse(localStorage.getItem(LR)||'null');if(a&&a.live&&Date.now()-a.start<6*3600e3)RUN=Object.assign(RUN,a)}catch(e){}
+let warned=false;
+function persist(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){if(!warned){warned=true;toast('Mémoire de l’appareil pleine : les photos restent seulement dans la synchro.')}}}
+function saveUI(){try{localStorage.setItem(LU,JSON.stringify({at:today,day:UI.day,bloc:UI.bloc,theme:UI.theme,skin:UI.skin,practice:UI.practice,filter:UI.filter,prepTab:UI.prepTab,hintOff:UI.hintOff}))}catch(e){}}
+function saveRun(){try{localStorage.setItem(LR,JSON.stringify(RUN))}catch(e){}}
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const fmtD=ms=>{const s=Math.max(0,Math.floor(ms/1000));return p2(Math.floor(s/60))+':'+p2(s%60)};
+const fmtT=ms=>fmtD(ms)+'.'+Math.floor((Math.max(0,ms)%1000)/100);
+const hhmm=iso=>{const d=new Date(iso);return p2(d.getHours())+':'+p2(d.getMinutes())};
+const dayFull=k=>new Date(k+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const blocOf=id=>BLOCS.find(b=>b.id===id)||BLOCS[4];
+const lbl=t=>blocOf(t.bloc).short+' · P'+t.n;
+/* Nomenclature caméra : CAM_CARTE_PRISE_DATE, ex. A01_M01_03_291226 */
+const CAMF=[['A','M','CF 512 Go'],['B','N','CF 256 Go'],['C','O','CF 256 Go'],['D','P','SD 128 Go'],['E','Q','SD 64 Go'],['F','R','']];
+const dCode=k=>k.slice(8,10)+k.slice(5,7)+k.slice(2,4);
+const cnFiles=(day,cn)=>CAMF.map(([c,k])=>c+'01_'+k+'01_'+String(cn).padStart(2,'0')+'_'+dCode(day));
+const camStr=t=>t.cn?'prise caméra '+String(t.cn).padStart(2,'0'):'';
+const nextCn=(day,id)=>Math.max(0,...liveOf('takes').filter(x=>x.id!==id&&x.day===day&&!x.test&&+x.cn).map(x=>+x.cn))+1;
+const lblId=t=>blocOf(t.bloc).short+'·P'+t.n;
+const liveOf=c=>Object.values(S[c]).filter(x=>!x.del);
+const dayTakes=(d,inc)=>liveOf('takes').filter(t=>t.day===d&&(inc||!t.test));
+const nextN=(d,b,test)=>Math.max(0,...Object.values(S.takes).filter(t=>!t.del&&t.day===d&&t.bloc===b&&!!t.test===!!test).map(t=>t.n))+1;
+
+/* ───────── Synchro ───────── */
+let DB=null,DL=null,syncSt='local',fresh={},flushT=null,flushing=false;
+const queue=new Set();
+const COLLS=['takes','racc','pts','prep','plan'];
+function setSync(s){syncSt=s;const b=$('#sync');if(!b)return;b.className='sync '+s;const tx={local:'Sur cet appareil',wait:'Synchro…',ok:'Synchronisé',slow:'Hors ligne ?',err:'Synchro en attente'}[s];$('#syncT').textContent=tx;b.setAttribute('aria-label','Synchronisation : '+tx)}
+function put(c,o){o.u=Date.now();S[c][o.id]=o;persist();pushRemote(c,o.id)}
+function pushRemote(c,id){if(!DB)return;queue.add(c+'/'+id);if(syncSt==='ok')setSync('wait');clearTimeout(flushT);flushT=setTimeout(flush,500)}
+async function flush(){
+  if(flushing||!DB)return;flushing=true;
+  try{
+    while(queue.size){
+      const key=[...queue][0];const c=key.split('/')[0],id=key.split('/')[1];
+      const o=S[c]&&S[c][id];
+      if(!o){queue.delete(key);continue}
+      await DB.doc(key).set(clone(o));
+      queue.delete(key);
+    }
+    if(Object.keys(fresh).length>=COLLS.length)setSync('ok');
+  }catch(e){setSync('err');clearTimeout(flushT);flushT=setTimeout(flush,6000)}
+  finally{flushing=false}
+}
+function subscribe(c){
+  DB.collection(c).onSnapshot(snap=>{
+    let ch=false;
+    snap.docChanges().forEach(x=>{
+      if(x.type==='removed')return;
+      const d=x.doc.data();if(!d)return;
+      const loc=S[c][x.doc.id];
+      if(!loc||(d.u||0)>(loc.u||0)){S[c][x.doc.id]=clone(d);ch=true}
+    });
+    if(!snap.metadata.fromCache){
+      const rem={};snap.docs.forEach(x=>{const d=x.data();rem[x.id]=d?d.u||0:0});
+      for(const id in S[c]){if(!(id in rem)||(S[c][id].u||0)>rem[id])queue.add(c+'/'+id)}
+      fresh[c]=1;
+      if(queue.size){clearTimeout(flushT);flushT=setTimeout(flush,300)}
+      else if(Object.keys(fresh).length>=COLLS.length)setSync('ok');
+    }
+    if(ch){persist();softRefresh()}
+  },()=>setSync('err'));
+}
+async function initCaps(){
+  try{
+    if(!window.claude||!window.claude.use)return;
+    const [db,dl]=await Promise.all([window.claude.use('db').catch(()=>null),window.claude.use('downloads').catch(()=>null)]);
+    DL=dl;
+    if(db){
+      DB=db;setSync('wait');COLLS.forEach(subscribe);
+      setTimeout(()=>{if(Object.keys(fresh).length<COLLS.length&&syncSt!=='ok')setSync('slow')},10000);
+    }
+  }catch(e){setSync('local')}
+}
+
+/* ───────── Utilitaires d’affichage ───────── */
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2800)}
+function fieldFocused(){const a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)}
+function softRefresh(){
+  if(UI.sheet||fieldFocused()||UI.tab==='cond'||(UI.tab==='plateau'&&RUN.live)){UI.dirty=true;return}
+  renderView(true);
+}
+const ICONS={
+ plateau:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>',
+ prises:'<svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg>',
+ cond:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M9 5v14M15 5v14M4 10h5M15 10h5M4 14h5M15 14h5"/></svg>',
+ racc:'<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M9 7l1.5-2h3L15 7"/></svg>',
+ prep:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg>'
+};
+const TABS=[['plateau','Plateau'],['prises','Prises'],['cond','Conducteur'],['racc','Raccords'],['prep','Préparer']];
+function renderTabs(){$('#tabs').innerHTML=TABS.map(t=>`<button class="tab" data-act="tab" data-tab="${t[0]}" aria-current="${UI.tab===t[0]}">${ICONS[t[0]]}<span>${t[1]}</span></button>`).join('')}
+function renderTop(){
+  $('#days').innerHTML=DAYS.map(d=>`<button role="tab" data-act="day" data-day="${d.k}" aria-selected="${UI.day===d.k}"><b>${d.s}</b><small>${d.l}</small></button>`).join('');
+  $('#skinB').textContent='Style : '+(UI.skin==='mac'?'macOS':'classique');
+  $('#themeB').textContent='Thème : '+{auto:'auto',light:'jour',dark:'sombre',night:'nuit'}[UI.theme];
+}
+function applyTheme(){const r=document.documentElement;r.setAttribute('data-skin',UI.skin==='classic'?'classic':'mac');if(UI.theme==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',UI.theme)}
+
+/* ───────── Vue Plateau ───────── */
+function momRows(map,act,bloc){
+  const items=MOM[bloc]||[];
+  if(!items.length)return '<p class="muted small">Pas de moments listés pour ce bloc. Utilise les notes pendant la prise.</p>';
+  return '<div class="moms">'+items.map(m=>{const v=map[m[0]]||0;return `<button class="mom s${v}" data-act="${act}" data-m="${m[0]}"><span class="mk">${v===1?'✓':v===-1?'✕':''}</span><span>${esc(m[1])}</span></button>`}).join('')+'</div>'
+}
+function evRows(evs){
+  if(!evs.length)return '<p class="muted small">Rien de noté pour l’instant.</p>';
+  return '<ul class="evl">'+evs.map((e,i)=>({e,i})).reverse().map(x=>`<li><button class="ev k-${x.e.k} ${x.i===RUN.sel?'sel':''}" data-act="evSel" data-i="${x.i}"><span class="evt">${fmtD(x.e.t)}</span><span class="evx"><b>${EVL[x.e.k]}</b>${x.e.tag?' · '+esc(x.e.tag):''}${x.e.txt?' : '+esc(x.e.txt):''}</span></button></li>`).join('')+'</ul>'
+}
+function tagChips(e){return TAGS.map(t=>`<button class="chip" data-act="tag" data-tag="${esc(t)}" aria-pressed="${e.tag===t}">${esc(t)}</button>`).join('')}
+function evEditor(){
+  const e=RUN.events[RUN.sel];
+  if(!e)return '<p class="muted small">Touche un bouton au moment où ça se passe : l’heure est notée toute seule. Tu pourras ajouter un détail juste après.</p>';
+  return `<div class="lbl">Détail de la note de ${fmtD(e.t)} · ${EVL[e.k]} (facultatif)</div><div class="chips" id="evTags" style="margin-bottom:10px">${tagChips(e)}</div><input type="text" id="liveTxt" data-f="livetxt" value="${esc(e.txt||'')}" placeholder="Ce que tu as vu ou entendu" autocomplete="off" enterkeyhint="done">`
+}
+function renderEvs(){const a=$('#evEd');if(a)a.innerHTML=evEditor();const e=$('#evs');if(e)e.innerHTML=evRows(RUN.events)}
+function greenHtml(){return GREEN.map(g=>`<button class="g ${RUN.green[g.id]?'on':''}" data-act="green" data-g="${g.id}" aria-pressed="${!!RUN.green[g.id]}">${esc(g.t)}</button>`).join('')}
+const od=n=>`style="order:${n}"`;
+function offDay(txt){const d=DAYS.find(x=>x.k===UI.day);return `<section class="stack"><div class="card"><div class="lbl">${esc(d.l)} · ${d.kind==='installation'?'jour d’installation':'jour de démontage'}</div><p><b>Pas de prises ce jour-là.</b> Le tournage a lieu le ${esc(dayFull(SHOOT))}.</p><p class="muted small" style="margin:6px 0 12px">${txt}</p><button class="btn pri" data-act="day" data-day="${SHOOT}">Aller au jour de tournage</button></div></section>`}
+function vPlateau(){
+  if(!RUN.live&&!isShoot(UI.day))return offDay('Utilise <b>Raccords</b> et <b>Préparer › Planning</b> pour noter ce qui se passe pendant '+(DAYS.find(x=>x.k===UI.day).kind==='installation'?'l’installation':'le démontage')+'.');
+  return vPlateau0()}
+function vPlateau0(){
+  const live=RUN.live;
+  const bid=live?RUN.bloc:UI.bloc,b=blocOf(bid);
+  const n=live?RUN.n:nextN(UI.day,bid,UI.practice);
+  const gc=GREEN.filter(g=>RUN.green[g.id]).length;
+  const last=dayTakes(UI.day,true).sort((a,c)=>c.start.localeCompare(a.start))[0];
+  const test=live?RUN.test:UI.practice;
+  const first=!UI.hintOff&&!liveOf('takes').length;
+  const slate=`<div class="card slate" ${od(live?2:4)}>
+      <div class="slate-top">
+        <div class="takeno" style="--c:${b.col}">${esc(b.short)} · P${n}<small>${esc(dayFull(live?RUN.day:UI.day))}</small></div>
+        <div>${live?'<div class="live-flag"><i></i>ÇA TOURNE</div>':''}<div class="clock ${live?'':'idle'}" id="clock">${live?fmtT(Date.now()-RUN.start):'00:00.0'}</div></div>
+      </div>
+      ${live?`<p class="bname" style="margin:0">${esc(b.name)}</p>`:''}
+      <button class="go ${live?'stop':''}" data-act="${live?'stop':'start'}">${live?'Coupez<small>Arrête le chrono et ouvre le verdict</small>':'Tourner<small>Lance le chrono de la prise'+(gc<GREEN.length?' · feu vert incomplet '+gc+'/'+GREEN.length:'')+'</small>'}</button>
+      ${live?`<button class="btn ghost bad" data-act="cancelLive">${RUN.cancelAsk?'Confirmer : ne pas enregistrer cette prise':'Annuler cette prise (lancée par erreur)'}</button>`:''}
+      <p class="muted small hide-touch">Raccourcis clavier : Espace tourne et coupe · B bon moment · R à revoir · P problème · N note</p>
+    </div>`;
+  const steps=`<ol class="steps" ${od(1)}><li class="${!live?'on':''}"><b>1</b>Feu vert</li><li class="${live?'on':''}"><b>2</b>Ça tourne</li><li><b>3</b>Verdict</li></ol>`;
+  const banner=test?`<div class="banner" ${od(0)}>Mode entraînement : ces prises n’apparaîtront pas dans le rapport.</div>`:'';
+  if(live)return `<section class="pl">
+    <div class="pl-col">${banner}${steps}${slate}</div>
+    <div class="pl-col">
+      <div class="card" ${od(3)}><div class="lbl">Touche au moment où ça se passe</div>
+        <div class="evb"><button class="ok" data-act="ev" data-k="ok">Bon moment<small>touche B</small></button><button class="rev" data-act="ev" data-k="rev">À revoir<small>touche R</small></button><button class="pb" data-act="ev" data-k="pb">Problème<small>touche P</small></button><button class="nt" data-act="ev" data-k="note">Note<small>touche N</small></button></div></div>
+      <div class="card" ${od(4)} id="evEd">${evEditor()}</div>
+      <div class="card" ${od(5)}><div class="lbl">Notes de cette prise · touche une note pour la modifier</div><div id="evs">${evRows(RUN.events)}</div></div>
+      <div class="card" ${od(6)}><div class="lbl">Moments à surveiller : touche pour ✓ puis ✕</div><div id="moms">${momRows(RUN.moments,'mom',RUN.bloc)}</div></div>
+    </div></section>`;
+  return `<section class="pl">
+    <div class="pl-col">
+      ${banner}
+      ${first?`<div class="card" ${od(0)}><div class="lbl">Première fois ?</div><p>Lis le guide (onglet Préparer), puis active le mode entraînement plus bas et fais une prise complète : Tourner, quelques notes, Coupez, verdict.</p><div class="row" style="margin-top:12px"><button class="btn pri" data-act="openGuide">Ouvrir le guide</button><button class="btn ghost" data-act="hintOff">Compris</button></div></div>`:''}
+      ${steps}
+      <div class="card" ${od(2)}>
+        <div class="lbl">Bloc de la prise</div>
+        <div class="chips">${BLOCS.map(x=>`<button class="chip" style="--c:${x.col}" data-act="bloc" data-bloc="${x.id}" aria-pressed="${bid===x.id}"><i class="dot"></i>${esc(x.short)}</button>`).join('')}</div>
+        <p class="bname">${esc(b.name)}</p>
+      </div>
+      ${slate}
+      <div class="card" ${od(5)}><div class="sw"><button role="switch" aria-checked="${UI.practice}" aria-label="Mode entraînement" data-act="practice"></button><div><b>Mode entraînement</b><div class="muted small">Pour t’exercer avant le tournage. Les essais restent séparés du vrai journal.</div></div></div></div>
+    </div>
+    <div class="pl-col">
+      <div class="card" ${od(3)}>
+        <div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="lbl" style="margin:0">Feu vert plateau <span id="gcount">${gc}/${GREEN.length}</span></div>
+          <div class="row"><button class="btn" data-act="greenAll">Tout vert</button><button class="btn ghost" data-act="greenReset">Effacer</button></div></div>
+        <div class="gg" id="gg">${greenHtml()}</div>
+        <p class="muted small" style="margin-top:10px">Chaque poste répond « prêt » à voix haute, tu touches le bouton. Pas besoin que tout soit vert pour tourner : c’est ton aide-mémoire.</p>
+      </div>
+      <div class="card" ${od(6)}><div class="lbl">À surveiller dans ${esc(b.short)}</div>
+        ${(MOM[bid]||[]).length?'<ul class="remind">'+MOM[bid].map(m=>`<li style="--c:${b.col}">${esc(m[1])}</li>`).join('')+'</ul>':'<p class="muted small">Pas de liste pour ce bloc : note ce que tu vois avec les boutons pendant la prise.</p>'}
+      </div>
+      ${last?`<div class="card" ${od(7)}><div class="lbl">Dernière prise</div><button class="take" style="--c:${blocOf(last.bloc).col};width:100%" data-act="openTake" data-id="${last.id}"><div class="h"><span class="id">${esc(lbl(last))}</span>${verdPill(last)}</div><div class="m">${hhmm(last.start)} · ${last.dur?fmtD(last.dur):'durée non notée'}</div>${last.note?`<div class="n">${esc(last.note)}</div>`:''}</button></div>`:''}
+    </div></section>`;
+}
+function updateClock(){const el=$('#clock');if(el&&RUN.live)el.textContent=fmtT(Date.now()-RUN.start)}
+let ticker=null;
+function startTicker(){stopTicker();ticker=setInterval(updateClock,100)}
+function stopTicker(){clearInterval(ticker);ticker=null}
+let WL=null;
+async function wake(on){try{if(on&&navigator.wakeLock){WL=await navigator.wakeLock.request('screen')}else if(WL){await WL.release();WL=null}}catch(e){}}
+
+/* ───────── Vue Prises ───────── */
+function verdPill(t){return `<span class="row" style="gap:6px;flex-wrap:nowrap">${t.test?'<span class="pill test">Essai</span>':''}${t.star?'<span class="star" title="Retenue pour le montage">★</span>':''}<span class="pill ${t.verdict?'v-'+t.verdict:''}">${t.verdict?VLAB[t.verdict]:'À qualifier'}</span></span>`}
+function vPrises(){
+  if(!isShoot(UI.day)&&!dayTakes(UI.day,true).length)return offDay('Le rapport et les prises concernent uniquement le jour de tournage.');
+  return vPrises0()}
+function vPrises0(){
+  const all=dayTakes(UI.day,true),real=all.filter(t=>!t.test);
+  const cnt=v=>real.filter(t=>t.verdict===v).length;
+  const list=all.filter(t=>UI.filter==='all'||t.bloc===UI.filter).sort((a,b)=>b.start.localeCompare(a.start));
+  const hasTest=all.some(t=>t.test);
+  return `<section class="stack">
+    <div class="stats"><div class="stat"><b>${real.length}</b><span>Prises</span></div><div class="stat"><b>${cnt('bp')}</b><span>Bonnes</span></div><div class="stat"><b>${cnt('sec')}</b><span>Secours</span></div><div class="stat"><b>${cnt('ng')+cnt('fd')}</b><span>Ratées</span></div></div>
+    <div class="row" style="justify-content:space-between">
+      <div class="chips"><button class="chip" data-act="filter" data-b="all" aria-pressed="${UI.filter==='all'}">Tous</button>${BLOCS.map(b=>`<button class="chip" style="--c:${b.col}" data-act="filter" data-b="${b.id}" aria-pressed="${UI.filter===b.id}"><i class="dot"></i>${esc(b.short)}</button>`).join('')}</div>
+      <div class="row"><button class="btn" data-act="newManual">+ Prise oubliée</button><button class="btn pri" data-act="report">Rapport du jour</button></div>
+    </div>
+    ${list.length?`<div class="takes">${list.map(t=>{const b=blocOf(t.bloc);const fl=(t.flags||[]).join(', ');return `<button class="take" style="--c:${b.col}" data-act="openTake" data-id="${t.id}"><div class="h"><span class="id">${esc(lbl(t))}</span>${verdPill(t)}</div><div class="m">${hhmm(t.start)} · ${t.dur?fmtD(t.dur):'durée non notée'} · ${(t.events||[]).length} note(s)</div>${fl?`<div class="n">À signaler : ${esc(fl)}</div>`:''}${t.note?`<div class="n">${esc(t.note)}</div>`:''}</button>`}).join('')}</div>`:
+    `<div class="empty"><p><b>Aucune prise ${UI.filter==='all'?'pour ce jour':'dans ce bloc'}.</b></p><p>Elles apparaissent ici dès ton premier « Coupez » sur l’écran Plateau.</p><button class="btn pri" data-act="tab" data-tab="plateau">Aller au plateau</button></div>`}
+    ${hasTest?'<button class="btn bad" data-act="clearTests">Supprimer les prises d’entraînement de ce jour</button>':''}
+  </section>`;
+}
+
+/* ───────── Vue Conducteur ───────── */
+function vCond(){
+  return `<section class="stack">
+    <div class="card"><div class="lbl">Tournage le mardi 29 décembre 2026 · Saint-Herblain · Carré.Music</div>
+      <p>Les 27 et 28 sont des jours d’installation, sans prises. Découpage proposé : <b>B1</b> Intro, Détresse II et Process · <b>B2</b> Lesté · <b>B3</b> Dark Night. Les coupes servent à déplacer le carré hors champ et à réarranger les caméras avant Lesté.</p>
+      <p class="muted small" style="margin-top:8px">Sources : compte rendu de réunion de réalisation (26/11) et note d’intention (17/11). Le repère <span class="ni">NI</span> marque ce qui vient seulement de la note d’intention. En cas de différence, le compte rendu prime.</p></div>
+    ${TABL.map((t,i)=>`<details class="tab-d" style="--c:${t.c}" ${i===0?'open':''}><summary><b>${esc(t.t)}</b><span>${esc(t.s)}</span></summary><dl class="kv">${t.r.map(r=>`<dt>${esc(r[0])}</dt><dd class="${r[3]?'hl':''}">${esc(r[1])}${r[2]?'<span class="ni">NI</span>':''}</dd>`).join('')}</dl></details>`).join('')}
+    <details class="tab-d" style="--c:var(--b3)" open><summary><b>Bascule Lesté vers Dark Night</b><span>Le moment clé : transition longue, voulue</span></summary><ol class="steps-n">${BASC.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p style="padding:0 16px 14px" class="muted small">On doit comprendre qu’on change d’univers, pas seulement de couleur.</p></details>
+    <details class="tab-d" style="--c:var(--warm)"><summary><b>La fin</b><span>Après la dernière note de Dark Night</span></summary><dl class="kv"><dt>Déroulé</dt><dd>Personne ne bouge pendant environ 10 s. Puis « coupé » : l’équipe envahit le plateau, applaudit, commence à démonter, les musiciens discutent. Langa reste figé au milieu. Puis générique.</dd><dt>Règle</dt><dd class="hl">Le « coupé » n’est lancé que sur la prise jugée bonne. Langa et les musiciens savent que cette fin existe, pas quand elle arrive. Probablement la dernière prise de la soirée.</dd><dt>Pour toi</dt><dd>Note quelle prise a reçu le « coupé » et marque-la ★ retenue.</dd></dl></details>
+    <details class="tab-d" style="--c:var(--b5)"><summary><b>Caméras</b><span>Qui tient quoi</span></summary><dl class="kv">${CAMS.map(c=>`<dt>${esc(c[0])} · ${esc(c[1])}</dt><dd>${esc(c[2])}</dd>`).join('')}<dt>Esprit</dt><dd>Un technicien ou un petit faux mouvement dans le champ n’est pas un problème : l’intro installe qu’on est dans un décor. Un musicien qui regarde la caméra est bienvenu.</dd></dl></details>
+    <details class="tab-d" style="--c:var(--b5)"><summary><b>Plateau et lieu</b><span>Points techniques utiles au script</span></summary><dl class="kv"><dt>Carré</dt><dd>Inclinaison légère de 5 à 10 cm. Les moteurs ne tournent que pendant les coupes, jamais à l’image.</dd><dt>Lieu</dt><dd>Régie dans la pièce en longueur avec l’établi, loge des musiciens dans l’open space (ces deux espaces apparaissent dans l’intro). Mur en béton à habiller. Risque de lumière parasite par le dôme de verre, surtout par pleine lune.</dd><dt>Synchro</dt><dd>L’intro sert de point de synchro à chaque prise. Tout le show est timecodé, LED comprise, piloté depuis la console lumière.</dd><dt>Costumes</dt><dd>Cohérence entre les musiciens, piste 70s et TV vintage. Langa : pas déguisé, à l’aise, par exemple pantalon classique, petite veste et pièce à paillettes.</dd></dl></details>
+  </section>`;
+}
+
+/* ───────── Vue Raccords ───────── */
+function vRacc(){
+  const items=liveOf('racc').filter(r=>r.day===UI.day).sort((a,b)=>b.u-a.u);
+  return `<section class="stack">
+    <div class="card"><div class="lbl">Ajouter un raccord : choisis qui ou quoi</div>
+      <div class="chips">${WHO.map(w=>`<button class="chip" data-act="raccAdd" data-who="${esc(w)}">${esc(w)}</button>`).join('')}</div>
+      <p class="muted small" style="margin-top:10px">Un raccord, c’est ce qui doit rester identique d’une prise à l’autre : tenue, position du tabouret et du micro, accessoires. Prends une photo avant la première prise, puis après chaque pause.</p></div>
+    ${items.length?`<div class="rl">${items.map(r=>`<button class="rc" data-act="openRacc" data-id="${r.id}">${r.photo?`<img src="${r.photo}" alt="">`:'<div class="ph">sans photo</div>'}<div style="min-width:0"><b>${esc(r.who)}</b><div class="cat">${esc(r.cat)}${r.ref?' · '+esc(r.ref):''}</div><div class="small" style="margin-top:6px">${esc(r.txt)}</div></div></button>`).join('')}</div>`:
+    `<div class="empty"><p><b>Aucun raccord noté pour ce jour.</b></p><p>Touche un nom ci-dessus pour commencer.</p></div>`}
+  </section>`;
+}
+
+/* ───────── Vue Préparer ───────── */
+function checkList(groups,coll,doneDefault){
+  return groups.map(g=>`<div class="card"><div class="lbl">${esc(g.g)}</div>${g.i.map(it=>{
+    const st=S[coll][it[0]];const done=st?!!st.done:!!it[2];
+    return `<div class="chk ${done?'done':''}"><button class="box" data-act="${coll==='pts'?'ptsTick':'prepTick'}" data-id="${it[0]}" aria-pressed="${done}" aria-label="Fait">${done?'✓':''}</button><div class="tx"><span class="t">${esc(it[1])}</span>${coll==='pts'?`<input type="text" data-f="ptsnote" data-id="${it[0]}" placeholder="Décision ou note" value="${esc(st&&st.note||'')}">`:''}</div></div>`}).join('')}</div>`).join('');
+}
+function progress(groups,coll){let n=0,d=0;groups.forEach(g=>g.i.forEach(it=>{n++;const st=S[coll][it[0]];if(st?st.done:it[2])d++}));return [d,n]}
+function guideHtml(){return `<div class="stack guide">
+  <div class="card"><h3>Ton rôle en deux mots</h3>
+    <p><b>Assistant réalisateur :</b> tu fais avancer le plateau. Tu vérifies que chacun est prêt, tu demandes le silence, tu tiens l’horaire.</p>
+    <p><b>Script :</b> tu es la mémoire du tournage. Tu notes chaque prise, ce qui s’y est passé et ce que le réalisateur en pense, tu surveilles les raccords, et tu remets un rapport à celui qui monte.</p>
+    <p class="muted">Tu n’as pas à tout retenir : cet outil garde tout. Ton travail, c’est de regarder, d’écouter, de toucher le bon bouton.</p></div>
+  <div class="card"><h3>La routine d’une prise</h3>
+    <ol><li><b>Feu vert.</b> Demande le silence. Chaque poste répond « prêt » : lumière et LED, son, CAM A, B, C, Langa, musiciens. Touche chaque bouton sur l’écran Plateau.</li>
+    <li><b>Clap ou top synchro</b>, puis le réalisateur lance l’action. Touche <b>Tourner</b>.</li>
+    <li><b>Pendant la prise,</b> ne parle pas. Touche <b>Bon moment</b>, <b>À revoir</b> ou <b>Problème</b> dès que tu vois quelque chose : l’heure dans la prise est notée toute seule. Coche les moments à surveiller.</li>
+    <li><b>Coupez.</b> Touche <b>Coupez</b>. Demande au réalisateur « on la garde ? » et touche le verdict. Ajoute une phrase si besoin.</li>
+    <li><b>Prise suivante :</b> l’outil a déjà numéroté la prochaine.</li></ol></div>
+  <div class="card"><h3>Annonces proposées</h3>
+    <p class="muted">À caler avec le réalisateur : chaque équipe a ses habitudes.</p>
+    <div class="stack" style="margin-top:10px"><div class="say">« Silence plateau, on se prépare pour la prise B1, numéro 3. »</div><div class="say">« Lumière et LED ? Son ? CAM A ? CAM B ? CAM C ? CAM D ? CAM E ? CAM F ? Langa ? Musiciens ? » : chacun répond « prêt ».</div><div class="say">« Clap. » (ou top synchro)</div><div class="say">Le réalisateur dit « action », puis « coupez » à la fin.</div></div></div>
+  <div class="card"><h3>Ce qu’il faut noter</h3>
+    <ul><li>Le verdict de chaque prise, et surtout pourquoi : « super regard caméra à 02:14 » fait gagner des heures au montage.</li>
+    <li>Les écarts avec le conducteur : un regard caméra en trop, un musicien qui entre trop tôt, un déplacement différent.</li>
+    <li>Les raccords : tenue de Langa, position du tabouret et du pied de micro, repères au sol.</li>
+    <li>Les problèmes techniques : son, image, lumière, LED. Un mot suffit, tu détailles après.</li>
+    <li>Sur la dernière prise : celle qui reçoit le « coupé » de la fin.</li></ul></div>
+  <div class="card"><h3>Vocabulaire</h3><dl>
+    <dt>Prise</dt><dd>Un essai complet d’un bloc, du « action » au « coupez ».</dd>
+    <dt>Bloc</dt><dd>Ici, un groupe de titres joués d’une traite : B1, B2, B3.</dd>
+    <dt>Bonne, secours, ratée</dt><dd>Les trois verdicts. Le script note, le réalisateur décide.</dd>
+    <dt>Faux départ</dt><dd>Prise arrêtée dans les premières secondes.</dd>
+    <dt>Raccord</dt><dd>Un détail qui doit rester identique d’une prise à l’autre pour que le montage ne se voie pas.</dd>
+    <dt>Clap, synchro</dt><dd>Un repère sonore et visuel commun à toutes les caméras et au son.</dd>
+    <dt>Timecode</dt><dd>L’horloge de la musique. Ici, tout le show lumière et LED est calé dessus.</dd>
+    <dt>Rushes, dérushage</dt><dd>Les images brutes, et leur tri au montage : ton rapport sert à ça.</dd></dl></div>
+  <div class="card"><h3>Réflexes de plateau</h3>
+    <ul><li>Passe l’affichage en <b>Nuit</b> (bouton en haut) et baisse la luminosité : un écran clair peut faire de la lumière parasite sur un plateau sombre.</li>
+    <li>Si tu rates un moment, touche <b>Problème</b> sans rien écrire et complète après la prise.</li>
+    <li>Une note brouillonne vaut mieux qu’une note absente.</li>
+    <li>Fais un point de 30 secondes avec le réalisateur à chaque pause : tu relis les prises à qualifier.</li>
+    <li>Fin de journée : ouvre Prises puis Rapport du jour et copie le texte dans un mail ou un message.</li></ul></div>
+</div>`}
+function vPrep(){
+  const seg=[['guide','Guide'],['avant','Avant le tournage'],['valider','À valider'],['plan','Planning'],['reg','Remise à zéro']];
+  let body='';
+  if(UI.prepTab==='guide')body=guideHtml();
+  else if(UI.prepTab==='avant'){const [d,n]=progress(PREP,'prep');body=`<div class="stack"><div class="card"><div class="lbl">${d} sur ${n} faits</div><div class="prog"><i style="width:${Math.round(100*d/n)}%"></i></div></div>${checkList(PREP,'prep')}</div>`}
+  else if(UI.prepTab==='valider'){const [d,n]=progress(PTS,'pts');body=`<div class="stack"><div class="card"><div class="lbl">${d} sur ${n} réglés</div><div class="prog"><i style="width:${Math.round(100*d/n)}%"></i></div><p class="muted small" style="margin-top:10px">Points restés ouverts après la réunion de réalisation et dans la note d’intention. Note la décision quand elle tombe.</p></div>${checkList(PTS,'pts')}</div>`}
+  else if(UI.prepTab==='reg'){
+    const nt=liveOf('takes').filter(t=>t.test).length,nr=liveOf('takes').filter(t=>!t.test).length;
+    body=`<div class="stack"><div class="card"><div class="lbl">Prises d’entraînement</div><p>${nt} prise(s) d’essai, tous jours confondus.</p><p class="muted small" style="margin:6px 0 12px">Les vraies prises, les raccords et le planning ne sont pas touchés.</p><button class="btn bad" data-act="clearAllTests" ${nt?'':'disabled'}>Supprimer les prises d’entraînement</button></div>
+    <div class="card"><div class="lbl">Tout remettre à zéro</div><p>Efface toutes les prises (${nr} vraie(s) et ${nt} d’essai), tous les raccords et leurs photos, le planning, les notes des points à valider, et décoche toutes les cases. Les numéros de prise repartent à P1.</p><p class="muted small" style="margin:6px 0 12px">Sur tes autres appareils synchronisés, tout est effacé aussi. Pense à copier le rapport avant si tu veux le garder.</p>
+    ${UI.resetAsk?'<div class="row"><button class="btn badf" data-act="resetAll">Oui, tout effacer</button><button class="btn" data-act="resetCancel">Annuler</button></div>':'<button class="btn bad" data-act="resetAsk">Tout remettre à zéro</button>'}</div></div>`}
+  else{const it=liveOf('plan').filter(x=>x.day===UI.day).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+    body=`<div class="stack"><div class="card"><div class="lbl">Ajouter au planning de ${esc(DAYS.find(d=>d.k===UI.day).l)}</div><div class="chips">${PLANQ.map(q=>`<button class="chip" data-act="planAdd" data-q="${esc(q)}">${esc(q)}</button>`).join('')}<button class="chip" data-act="planAdd" data-q="">Autre</button></div><p class="muted small" style="margin-top:10px">Aucun horaire n’est connu pour l’instant : renseigne-les au fur et à mesure.</p></div>
+    <div class="card">${it.length?it.map(x=>`<div class="pt"><input type="text" inputmode="numeric" maxlength="5" data-f="plantime" data-id="${x.id}" value="${esc(x.time||'')}" placeholder="HH:MM" aria-label="Heure (24 h)"><input type="text" data-f="plantxt" data-id="${x.id}" value="${esc(x.txt)}" placeholder="Quoi ?" aria-label="Description"><button class="btn bad" style="padding:0" data-act="planDel" data-id="${x.id}" aria-label="Supprimer">✕</button></div>`).join(''):'<p class="muted">Rien de prévu pour ce jour.</p>'}</div></div>`}
+  return `<section class="stack"><div class="seg">${seg.map(s=>`<button class="chip" data-act="prepTab" data-t="${s[0]}" aria-pressed="${UI.prepTab===s[0]}">${s[1]}</button>`).join('')}</div>${body}</section>`;
+}
+
+/* ───────── Feuilles (verdict, raccord, rapport) ───────── */
+function sheetTake(){
+  const sh=UI.sheet,t=S.takes[sh.id];if(!t)return '';
+  const b=blocOf(t.bloc);const d=new Date(t.start);
+  return `<div class="sheet-bg" data-act="closeSheet"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Prise ${esc(lbl(t))}">
+    <div class="sh-head"><div class="takeno" style="--c:${b.col}">${esc(lblId(t))}<small>${hhmm(t.start)} · ${t.dur?'durée '+fmtD(t.dur):'durée non notée'}${t.test?' · entraînement':''}</small></div><button class="btn pri" data-act="closeSheet">Terminé</button></div>
+    <div class="sh-body">
+      ${sh.isNew?'<div class="hint3">Étape 3 : verdict. Demande au réalisateur « on la garde ? », puis touche la réponse.</div>':''}
+      <div><h3>Verdict</h3><div class="verd">${VERD.map(v=>`<button class="${v.id}" data-act="verdict" data-v="${v.id}" aria-pressed="${t.verdict===v.id}"><b>${v.t}</b><small>${v.h}</small></button>`).join('')}</div>
+        <button class="chip" style="margin-top:10px" data-act="star" aria-pressed="${!!t.star}">★ Retenue pour le montage</button></div>
+      <div><h3>Points à signaler</h3><div class="chips">${FLAGS.map(f=>`<button class="chip" data-act="flag" data-f="${esc(f)}" aria-pressed="${(t.flags||[]).includes(f)}">${esc(f)}</button>`).join('')}</div></div>
+      <div><h3>Moments du bloc</h3>${momRows(t.moments||{},'sMom',t.bloc)}</div>
+      <div><h3>Notes pendant la prise</h3>${(t.events||[]).length?(t.events||[]).map((e,i)=>`<div class="evrow" style="margin-bottom:6px;border-left-color:${e.k==='ok'?'var(--good)':e.k==='rev'?'var(--warn)':e.k==='pb'?'var(--bad)':'var(--mut)'}"><span class="evt">${fmtD(e.t)}</span><div class="stack" style="gap:6px"><div><b>${EVL[e.k]}</b>${e.tag?' · '+esc(e.tag):''}</div><div class="row" style="flex-wrap:nowrap"><input type="text" data-f="evtxt" data-i="${i}" value="${esc(e.txt||'')}" placeholder="Détail" aria-label="Détail de la note"><button class="btn bad" style="padding:0 14px" data-act="evDel" data-i="${i}" aria-label="Supprimer la note">✕</button></div></div></div>`).join(''):'<p class="muted small">Aucune note horodatée.</p>'}</div>
+      <div><h3>Prise caméra</h3><div class="row" style="flex-wrap:nowrap;align-items:center"><input type="text" inputmode="numeric" maxlength="3" data-f="cn" value="${t.cn?esc(String(t.cn).padStart(2,'0')):''}" placeholder="${p2(nextCn(t.day,t.id))}" autocomplete="off" aria-label="Numéro de prise caméra" style="max-width:110px;font-family:var(--f-m);font-size:22px;text-align:center"><span class="muted small">N° de PRISE dans le nom des fichiers (A01_M01_<b>${p2(t.cn||nextCn(t.day,t.id))}</b>_${dCode(t.day)})</span></div>${t.cn?'<div class="muted small" style="margin-top:8px;font-family:var(--f-m);line-height:1.7">'+cnFiles(t.day,t.cn).join('<br>')+'</div>':'<p class="muted small" style="margin-top:6px">Rempli tout seul à l’enregistrement de la prise. Corrige-le si la caméra n’a pas le même numéro.</p>'}</div>
+      <div><h3>Remarque générale</h3><textarea data-f="note" placeholder="Ce que dit le réalisateur, ce qu’il faut savoir au montage…">${esc(t.note||'')}</textarea></div>
+      <div><h3>Heure de début</h3><input type="text" inputmode="numeric" maxlength="5" data-f="start" value="${p2(d.getHours())}:${p2(d.getMinutes())}" placeholder="HH:MM" aria-label="Heure de début (24 h)" style="max-width:180px;font-family:var(--f-m)"></div>
+      <div>${sh.confirmDel?'<div class="row"><button class="btn badf" data-act="delTake">Oui, supprimer cette prise</button><button class="btn" data-act="cancelDel">Garder</button></div>':'<button class="btn bad" data-act="askDel">Supprimer cette prise</button>'}</div>
+    </div></div>`;
+}
+function sheetRacc(){
+  const dr=UI.sheet.draft;
+  return `<div class="sheet-bg" data-act="closeSheet"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Raccord">
+    <div class="sh-head"><div><div class="lbl" style="margin:0">Raccord · ${esc(DAYS.find(d=>d.k===dr.day).l)}</div><div style="font:700 34px/1 var(--f-d);letter-spacing:.03em;text-transform:uppercase">${esc(dr.who)}</div></div><button class="btn ghost" data-act="closeSheet">Annuler</button></div>
+    <div class="sh-body">
+      <div><h3>Catégorie</h3><div class="chips">${RCAT.map(c=>`<button class="chip" data-act="raccCat" data-c="${esc(c)}" aria-pressed="${dr.cat===c}">${esc(c)}</button>`).join('')}</div></div>
+      <div><h3>Photo</h3>${dr.photo?`<img class="ph-prev" src="${dr.photo}" alt="Photo du raccord">`:'<p class="muted small">Pas encore de photo.</p>'}
+        <div class="row" style="margin-top:10px"><button class="btn" data-act="raccPhoto">${dr.photo?'Refaire la photo':'Prendre ou choisir une photo'}</button>${dr.photo?'<button class="btn bad" data-act="raccNoPhoto">Retirer</button>':''}<input type="file" id="raccFile" accept="image/*" class="hide"></div></div>
+      <div><h3>Description</h3><textarea data-f="rtxt" placeholder="Ex. veste ouverte, manche gauche retroussée, tabouret à 20 cm du pied de micro">${esc(dr.txt)}</textarea></div>
+      <div><h3>Vu à la prise</h3><input type="text" data-f="rref" value="${esc(dr.ref)}" placeholder="Ex. B1 · P2"></div>
+      <div class="row"><button class="btn pri" data-act="raccSave">Enregistrer</button>${dr.id?'<button class="btn bad" data-act="raccDel">Supprimer</button>':''}</div>
+    </div></div>`;
+}
+function sheetRep(){
+  const sc=UI.sheet.scope;const txt=reportText(sc);
+  return `<div class="sheet-bg" data-act="closeSheet"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Rapport">
+    <div class="sh-head"><div><div class="lbl" style="margin:0">Rapport de script</div><div style="font:700 34px/1 var(--f-d);letter-spacing:.03em;text-transform:uppercase">${sc==='all'?'Tout le tournage':esc(DAYS.find(d=>d.k===UI.day).l)}</div></div><button class="btn pri" data-act="closeSheet">Fermer</button></div>
+    <div class="sh-body">
+      <div class="seg"><button class="chip" data-act="repScope" data-s="day" aria-pressed="${sc==='day'}">Ce jour</button><button class="chip" data-act="repScope" data-s="all" aria-pressed="${sc==='all'}">Tout le tournage</button></div>
+      <div class="row"><button class="btn" data-act="copyRep">Copier le texte</button>${DL?'<button class="btn pri" data-act="dlPdf">Télécharger le PDF</button><button class="btn" data-act="dlTxt">Télécharger .txt</button><button class="btn" data-act="dlCsv">Télécharger .csv</button>':''}</div>
+      <p class="muted small">Colle le texte dans un mail ou un message. Le .csv s’ouvre dans un tableur.</p>
+      <textarea class="rep" id="repTxt" readonly>${esc(txt)}</textarea>
+    </div></div>`;
+}
+function renderSheet(){
+  const r=$('#sheetRoot');
+  if(!UI.sheet){r.innerHTML='';return}
+  const old=$('.sh-body',r);const sc=old?old.scrollTop:0;
+  r.innerHTML=UI.sheet.type==='take'?sheetTake():UI.sheet.type==='racc'?sheetRacc():sheetRep();
+  const nb=$('.sh-body',r);if(nb)nb.scrollTop=sc;
+}
+function closeSheet(){
+  const wasNew=UI.sheet&&UI.sheet.type==='take'&&UI.sheet.isNew;
+  UI.sheet=null;renderSheet();
+  if(wasNew)toast('Prise enregistrée. Prochaine : '+blocOf(UI.bloc).short+' · P'+nextN(UI.day,UI.bloc,UI.practice));
+  UI.dirty=false;renderView(true);
+}
+
+/* ───────── Rapport ───────── */
+function reportText(scope){
+  const days=scope==='all'?DAYS:[DAYS.find(d=>d.k===UI.day)];
+  const o=['LANGA · LIVE SESSION · Carré.Music','Rapport de script','Script : Tom Depont du 94 Studio',''];
+  days.forEach(d=>{
+    const ts=dayTakes(d.k).sort((a,b)=>a.start.localeCompare(b.start));
+    const rc=liveOf('racc').filter(r=>r.day===d.k);
+    if(scope==='all'&&!ts.length&&!rc.length)return;
+    o.push('=== '+dayFull(d.k).toUpperCase()+' ===');
+    o.push(ts.length+' prise(s) · '+ts.filter(t=>t.verdict==='bp').length+' bonne(s) · '+ts.filter(t=>t.verdict==='sec').length+' secours · '+ts.filter(t=>t.verdict==='ng'||t.verdict==='fd').length+' ratée(s) · '+ts.filter(t=>t.star).length+' retenue(s)');
+    if(!ts.length)o.push('Aucune prise enregistrée.');
+    const stars=ts.filter(t=>t.star);
+    if(stars.length){o.push('','Retenues pour le montage :');stars.forEach(t=>o.push('   '+lbl(t)+' · '+hhmm(t.start)+(camStr(t)?' · '+camStr(t):'')))}
+    BLOCS.forEach(b=>{
+      const bt=ts.filter(t=>t.bloc===b.id);if(!bt.length)return;
+      o.push('','— '+b.short+' · '+b.name);
+      bt.forEach(t=>{
+        o.push('P'+t.n+' · '+hhmm(t.start)+' · '+(t.dur?fmtD(t.dur):'durée non notée')+' · '+(VLAB[t.verdict]||'À qualifier')+(t.star?' · RETENUE':''));
+        if((t.flags||[]).length)o.push('   À signaler : '+t.flags.join(', '));
+        if(t.note)o.push('   Remarque : '+t.note);
+        if(t.cn)o.push('   Fichiers caméra : '+cnFiles(t.day,t.cn).join(' · '));
+        const items=MOM[t.bloc]||[];const mm=t.moments||{};
+        const ok=items.filter(m=>mm[m[0]]===1).map(m=>m[1]),ko=items.filter(m=>mm[m[0]]===-1).map(m=>m[1]);
+        ok.forEach(x=>o.push('   OK : '+x));ko.forEach(x=>o.push('   RATÉ : '+x));
+        (t.events||[]).forEach(e=>o.push('   '+fmtD(e.t)+' '+EVL[e.k]+(e.tag?' ['+e.tag+']':'')+(e.txt?' : '+e.txt:'')));
+      });
+    });
+    if(rc.length){o.push('','— Raccords');rc.forEach(r=>o.push('   '+r.who+' ('+r.cat+')'+(r.ref?' vu à '+r.ref:'')+' : '+r.txt+(r.photo?' [photo dans l’outil]':'')))}
+    o.push('');
+  });
+  const open=PTS.flatMap(g=>g.i).filter(it=>{const st=S.pts[it[0]];return !(st?st.done:it[2])});
+  if(open.length){o.push('=== POINTS ENCORE OUVERTS ===');open.forEach(it=>{const st=S.pts[it[0]];o.push('- '+it[1]+(st&&st.note?' → '+st.note:''))})}
+  return o.join('\n');
+}
+function csvText(){
+  const q=s=>'"'+String(s==null?'':s).replace(/"/g,'""')+'"';
+  const rows=[['jour','bloc','prise','heure','duree_s','verdict','retenue','a_signaler','remarque','moments_rates','notes','prise_camera','fichier_A','fichier_B','fichier_C','fichier_D','fichier_E','fichier_F']];
+  liveOf('takes').filter(t=>!t.test).sort((a,b)=>a.start.localeCompare(b.start)).forEach(t=>{
+    const items=MOM[t.bloc]||[],mm=t.moments||{};
+    rows.push([t.day,t.bloc,t.n,hhmm(t.start),t.dur?Math.round(t.dur/1000):'',VLAB[t.verdict]||'',t.star?'oui':'',(t.flags||[]).join(', '),t.note||'',items.filter(m=>mm[m[0]]===-1).map(m=>m[1]).join(' | '),(t.events||[]).map(e=>fmtD(e.t)+' '+EVL[e.k]+(e.tag?' ['+e.tag+']':'')+(e.txt?' '+e.txt:'')).join(' | '),t.cn?String(t.cn).padStart(2,'0'):''].concat(CAMF.map((c,i)=>t.cn?cnFiles(t.day,t.cn)[i]:'')));
+  });
+  return '\uFEFF'+rows.map(r=>r.map(q).join(';')).join('\n');
+}
+
+/* ───────── PDF (sans bibliothèque) ───────── */
+const PDFW=595.28,PDFH=841.89,PM=44;
+const CP={'’':'\x92','‘':'\x91','“':'\x93','”':'\x94','–':'\x96','—':'\x97','…':'\x85','•':'\x95','€':'\x80','œ':'\x9c','Œ':'\x8c','→':'->','★':'*','✓':'v','✕':'x','\n':' '};
+function pdfEnc(s){let o='';for(const ch of String(s)){const c=ch.charCodeAt(0);if(CP[ch]!==undefined)o+=CP[ch];else if(c<256)o+=ch;else o+='?'}return o}
+const pdfEsc=s=>s.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
+const u8=s=>{const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u};
+function pdfStyle(l,i){
+  if(i===0)return{f:1,s:17,c:[.1,.1,.1]};
+  if(i===1)return{f:1,s:12,c:[.35,.35,.35]};
+  if(i===2)return{f:0,s:10,c:[.35,.35,.35]};
+  if(/^===/.test(l))return{f:1,s:13,c:[.1,.1,.1],sb:16,keep:4,rule:1,txt:l.replace(/^=+\s*|\s*=+$/g,'')};
+  if(/^— /.test(l))return{f:1,s:11.5,c:[.8,.38,.05],sb:12,keep:4};
+  if(/^P\d/.test(l))return{f:1,s:10.5,c:/RETENUE/.test(l)?[.05,.5,.25]:[.1,.1,.1],sb:7,keep:3};
+  if(/^Retenues/.test(l))return{f:1,s:10,c:[.05,.5,.25],sb:4,keep:3};
+  const t=l.trimStart(),ind=t.length<l.length?14:0;
+  if(/^OK :/.test(t))return{f:0,s:9.5,c:[.05,.45,.2],ind,txt:t};
+  if(/^RATÉ :/.test(t))return{f:0,s:9.5,c:[.75,.15,.1],ind,txt:t};
+  return{f:0,s:9.5,c:[.15,.15,.15],ind,txt:t};
+}
+function imgDims(src){return new Promise(res=>{const im=new Image();im.onload=()=>res([im.width,im.height]);im.onerror=()=>res(null);im.src=src})}
+async function pdfBuild(scope){
+  const lines=reportText(scope).replace(/ \[photo dans l’outil\]/g,' (photo en dernière page)').split('\n');
+  const cv=document.createElement('canvas').getContext('2d');
+  const meas=(t,f,s)=>{cv.font=(f?'bold ':'')+s+'px Helvetica, Arial, sans-serif';return cv.measureText(t).width*1.04};
+  const wrap=(t,f,s,w,w2)=>{
+    const out=[];let cur='',lim=w;
+    for(const word of t.split(' ')){
+      let wd=word;
+      const tryS=cur?cur+' '+wd:wd;
+      if(meas(tryS,f,s)<=lim){cur=tryS;continue}
+      if(cur){out.push(cur);cur='';lim=w2}
+      while(meas(wd,f,s)>lim&&wd.length>1){let k=wd.length;while(k>1&&meas(wd.slice(0,k),f,s)>lim)k--;out.push(wd.slice(0,k));wd=wd.slice(k);lim=w2}
+      cur=wd;
+    }
+    out.push(cur);return out;
+  };
+  const pages=[];let cur;
+  const np=()=>{cur={ops:[],y:PDFH-PM,imgs:[]};pages.push(cur)};np();
+  const T=(x,y,t,f,s,c)=>cur.ops.push(`BT /F${f+1} ${s} Tf ${c[0]} ${c[1]} ${c[2]} rg ${x.toFixed(2)} ${y.toFixed(2)} Td (${pdfEsc(pdfEnc(t))}) Tj ET`);
+  const bottom=PM+16;
+  lines.forEach((raw,i)=>{
+    const l=raw.replace(/\s+$/,'');
+    if(!l){cur.y-=5;return}
+    const st=pdfStyle(l,i),txt=st.txt!==undefined?st.txt:l,lh=st.s*1.38,ind=st.ind||0;
+    if(cur.y-(st.sb||0)-lh*(st.keep||1)<bottom)np();
+    cur.y-=st.sb||0;
+    const w=PDFW-2*PM-ind,rows=wrap(txt,st.f,st.s,w,w-8);
+    rows.forEach((r,k)=>{
+      if(cur.y-lh<bottom)np();
+      cur.y-=lh;T(PM+ind+(k?8:0),cur.y+st.s*.2,r,st.f,st.s,st.c);
+    });
+    if(st.rule){cur.ops.push(`0.8 0.8 0.8 rg ${PM} ${(cur.y-4).toFixed(2)} ${PDFW-2*PM} 0.7 re f`);cur.y-=5}
+  });
+  /* photos des raccords */
+  const days=scope==='all'?DAYS:[DAYS.find(d=>d.k===UI.day)];
+  const rcs=[];days.forEach(d=>liveOf('racc').filter(r=>r.day===d.k&&r.photo).sort((a,b)=>a.u-b.u).forEach(r=>rcs.push({r,d})));
+  const imgs=[];
+  if(rcs.length){
+    np();T(PM,cur.y-14,'Photos des raccords',1,14,[.1,.1,.1]);cur.y-=30;
+    for(const {r,d} of rcs){
+      const dm=await imgDims(r.photo);if(!dm)continue;
+      const k=Math.min(190/dm[0],190/dm[1],1),iw=dm[0]*k,ih=dm[1]*k;
+      const cap=[r.who+' · '+r.cat+(scope==='all'?' · '+d.l:''),...(r.ref?['Vu à '+r.ref]:[])];
+      const body=wrap(r.txt||'',0,9.5,PDFW-2*PM-iw-14,PDFW-2*PM-iw-14);
+      const th=cap.length*14+body.length*13.2,h=Math.max(ih,th)+14;
+      if(cur.y-h<bottom)np();
+      const b64=r.photo.split(',')[1]||'',bin=atob(b64),bytes=new Uint8Array(bin.length);for(let q=0;q<bin.length;q++)bytes[q]=bin.charCodeAt(q);
+      imgs.push({bytes,w:dm[0],h:dm[1]});const n=imgs.length;cur.imgs.push(n);
+      cur.ops.push(`q ${iw.toFixed(2)} 0 0 ${ih.toFixed(2)} ${PM} ${(cur.y-ih).toFixed(2)} cm /Im${n} Do Q`);
+      let ty=cur.y-11;const tx=PM+iw+14;
+      cap.forEach((c,q)=>{T(tx,ty,c,q===0?1:0,10.5,q===0?[.8,.38,.05]:[.35,.35,.35]);ty-=14});
+      body.forEach(c=>{T(tx,ty,c,0,9.5,[.15,.15,.15]);ty-=13.2});
+      cur.y-=h;
+    }
+  }
+  pages.forEach((p,i)=>{cur=p;T(PM,24,'Page '+(i+1)+' / '+pages.length+' · Script : Tom Depont du 94 Studio',0,8,[.5,.5,.5])});
+  /* assemblage */
+  const ni=imgs.length,N=4+ni+2*pages.length+1;
+  const chunks=[];let pos=0;const offs=[];
+  const w=b=>{if(typeof b==='string')b=u8(b);chunks.push(b);pos+=b.length};
+  const obj=(n,body)=>{offs[n]=pos;w(n+' 0 obj\n'+body+'\nendobj\n')};
+  w('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  const first=5+ni;
+  obj(2,'<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(first+2*i+1)+' 0 R').join(' ')+'] >>');
+  obj(3,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  obj(4,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  imgs.forEach((im,i)=>{const n=5+i;offs[n]=pos;w(n+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+im.w+' /Height '+im.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+im.bytes.length+' >>\nstream\n');w(im.bytes);w('\nendstream\nendobj\n')});
+  pages.forEach((p,i)=>{
+    const c=u8(p.ops.join('\n')),cn=first+2*i,pn=cn+1;
+    offs[cn]=pos;w(cn+' 0 obj\n<< /Length '+c.length+' >>\nstream\n');w(c);w('\nendstream\nendobj\n');
+    obj(pn,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+PDFW+' '+PDFH+'] /Contents '+cn+' 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >>'+(p.imgs.length?' /XObject << '+p.imgs.map(n=>'/Im'+n+' '+(4+n)+' 0 R').join(' ')+' >>':'')+' >> >>');
+  });
+  const xr=pos;
+  let x='xref\n0 '+N+'\n0000000000 65535 f \n';for(let n=1;n<N;n++)x+=String(offs[n]).padStart(10,'0')+' 00000 n \n';
+  w(x+'trailer\n<< /Size '+N+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF\n');
+  const out=new Uint8Array(pos);let o=0;chunks.forEach(c=>{out.set(c,o);o+=c.length});return out;
+}
+
+/* ───────── Rendu général ───────── */
+function renderView(keep){
+  const v=$('#view');const sc=keep?v.scrollTop:0;
+  const m={plateau:vPlateau,prises:vPrises,cond:vCond,racc:vRacc,prep:vPrep};
+  v.innerHTML=m[UI.tab]();
+  v.scrollTop=sc;
+  UI.dirty=false;
+}
+function renderAll(){applyTheme();renderTop();renderTabs();renderView();renderSheet()}
+
+/* ───────── Actions ───────── */
+function startTake(){
+  if(RUN.live)return;
+  Object.assign(RUN,{live:true,start:Date.now(),day:UI.day,bloc:UI.bloc,test:UI.practice,n:nextN(UI.day,UI.bloc,UI.practice),events:[],moments:{},sel:-1,cancelAsk:false});
+  saveRun();wake(true);startTicker();renderView();$('#view').scrollTop=0;
+}
+function endTake(){
+  if(!RUN.live)return;
+  const dur=Date.now()-RUN.start;
+  const t={id:uid('t'),day:RUN.day,bloc:RUN.bloc,n:RUN.n,start:new Date(RUN.start).toISOString(),dur,verdict:'',star:false,flags:[],events:RUN.events,moments:RUN.moments,note:'',test:!!RUN.test,del:false};
+  if(!t.test)t.cn=nextCn(t.day,t.id);
+  put('takes',t);
+  Object.assign(RUN,{live:false,events:[],moments:{},green:{},sel:-1,cancelAsk:false});
+  saveRun();stopTicker();wake(false);
+  UI.sheet={type:'take',id:t.id,isNew:true};
+  renderView();renderSheet();
+}
+function addEvent(k){
+  if(!RUN.live)return;
+  RUN.events.push({t:Date.now()-RUN.start,k,tag:'',txt:''});
+  RUN.sel=RUN.events.length-1;saveRun();renderEvs();
+}
+function cycle(map,id){const v=map[id]||0;const n=v===0?1:v===1?-1:0;if(n)map[id]=n;else delete map[id]}
+const editTake=(id,fn)=>{const t=S.takes[id];if(!t)return;fn(t);put('takes',t)};
+function newRacc(who){
+  const last=dayTakes(UI.day).sort((a,b)=>b.start.localeCompare(a.start))[0];
+  UI.sheet={type:'racc',draft:{id:'',day:UI.day,who,cat:who==='Plateau et décor'?'Position ou repère':'Tenue',txt:'',photo:'',ref:last?lbl(last):''}};
+  renderSheet();
+}
+function shrink(file,max,q){return new Promise((res,rej)=>{
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{const r=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',q))};
+  img.onerror=()=>{URL.revokeObjectURL(url);rej()};img.src=url})}
+async function copyText(txt){
+  try{await navigator.clipboard.writeText(txt);toast('Texte copié.');return}catch(e){}
+  const ta=$('#repTxt');if(ta){ta.removeAttribute('readonly');ta.focus();ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.setAttribute('readonly','');if(ok){toast('Texte copié.');return}}
+  toast('Copie impossible ici : sélectionne le texte et copie-le à la main.');
+}
+async function download(name,data){try{await DL.save({filename:name,data});toast('Fichier prêt.')}catch(e){if(!e||e.code!=='declined')toast('Téléchargement impossible ici : utilise « Copier le texte ».')}}
+
+const ACT={
+  tab(el){UI.tab=el.dataset.tab;renderTabs();renderView();$('#view').scrollTop=0},
+  day(el){if(RUN.live){toast('Coupe la prise en cours avant de changer de jour.');return}UI.day=el.dataset.day;saveUI();renderTop();renderView()},
+  skin(){UI.skin=UI.skin==='mac'?'classic':'mac';saveUI();applyTheme();renderTop()},
+  theme(){const o=['auto','light','dark','night'];UI.theme=o[(o.indexOf(UI.theme)+1)%o.length];saveUI();applyTheme();renderTop()},
+  syncInfo(){toast({local:'Les données restent sur cet appareil. La synchro n’est pas disponible ici.',wait:'Synchro en cours…',ok:'Tout est synchronisé entre tes appareils.',slow:'Pas de réponse du réseau. Tout est gardé sur l’appareil et partira dès que ça revient.',err:'Une écriture a échoué. Elle sera retentée toute seule.'}[syncSt])},
+  bloc(el){if(RUN.live)return;UI.bloc=el.dataset.bloc;saveUI();renderView(true)},
+  practice(){UI.practice=!UI.practice;saveUI();renderView(true)},
+  green(el){const g=el.dataset.g;RUN.green[g]=!RUN.green[g];saveRun();$('#gg').innerHTML=greenHtml();$('#gcount').textContent=GREEN.filter(x=>RUN.green[x.id]).length+'/'+GREEN.length},
+  greenAll(){GREEN.forEach(g=>RUN.green[g.id]=true);saveRun();renderView(true)},
+  greenReset(){RUN.green={};saveRun();renderView(true)},
+  start:startTake,stop:endTake,
+  ev(el){addEvent(el.dataset.k)},
+  evSel(el){RUN.sel=+el.dataset.i;saveRun();renderEvs()},
+  tag(el){const e=RUN.events[RUN.sel];if(!e)return;const t=el.dataset.tag;e.tag=e.tag===t?'':t;saveRun();$('#evTags').innerHTML=tagChips(e);const l=$('#evs');if(l)l.innerHTML=evRows(RUN.events)},
+  cancelLive(){
+    if(!RUN.cancelAsk){RUN.cancelAsk=true;renderView(true);setTimeout(()=>{if(RUN.live&&RUN.cancelAsk){RUN.cancelAsk=false;renderView(true)}},4000);return}
+    Object.assign(RUN,{live:false,events:[],moments:{},green:{},sel:-1,cancelAsk:false});saveRun();stopTicker();wake(false);renderView();toast('Prise annulée, rien n’a été enregistré.')
+  },
+  openGuide(){UI.tab='prep';UI.prepTab='guide';saveUI();renderTabs();renderView();$('#view').scrollTop=0},
+  hintOff(){UI.hintOff=true;saveUI();renderView(true)},
+  mom(el){cycle(RUN.moments,el.dataset.m);saveRun();$('#moms').innerHTML=momRows(RUN.moments,'mom',RUN.bloc)},
+  openTake(el){UI.sheet={type:'take',id:el.dataset.id,isNew:false};renderSheet()},
+  closeSheet,
+  verdict(el){editTake(UI.sheet.id,t=>t.verdict=t.verdict===el.dataset.v?'':el.dataset.v);renderSheet()},
+  star(){editTake(UI.sheet.id,t=>t.star=!t.star);renderSheet()},
+  flag(el){editTake(UI.sheet.id,t=>{t.flags=t.flags||[];const f=el.dataset.f,i=t.flags.indexOf(f);if(i>=0)t.flags.splice(i,1);else t.flags.push(f)});renderSheet()},
+  sMom(el){editTake(UI.sheet.id,t=>{t.moments=t.moments||{};cycle(t.moments,el.dataset.m)});renderSheet()},
+  evDel(el){editTake(UI.sheet.id,t=>t.events.splice(+el.dataset.i,1));renderSheet()},
+  askDel(){UI.sheet.confirmDel=true;renderSheet()},
+  cancelDel(){UI.sheet.confirmDel=false;renderSheet()},
+  delTake(){editTake(UI.sheet.id,t=>{t.del=true});UI.sheet=null;renderSheet();renderView(true);toast('Prise supprimée.')},
+  filter(el){UI.filter=el.dataset.b;saveUI();renderView(true)},
+  newManual(){const b=UI.filter==='all'?UI.bloc:UI.filter;const t={id:uid('t'),day:UI.day,bloc:b,n:nextN(UI.day,b,false),start:new Date().toISOString(),dur:0,verdict:'',star:false,flags:[],events:[],moments:{},note:'',test:false,del:false};t.cn=nextCn(t.day,t.id);put('takes',t);UI.sheet={type:'take',id:t.id,isNew:false};renderSheet()},
+  clearTests(){dayTakes(UI.day,true).filter(t=>t.test).forEach(t=>{t.del=true;put('takes',t)});renderView(true);toast('Prises d’entraînement supprimées.')},
+  report(){UI.sheet={type:'rep',scope:'day'};renderSheet()},
+  repScope(el){UI.sheet.scope=el.dataset.s;renderSheet()},
+  copyRep(){copyText(reportText(UI.sheet.scope))},
+  async dlPdf(){
+    toast('Création du PDF…');
+    let bytes;try{bytes=await pdfBuild(UI.sheet.scope)}catch(e){toast('Le PDF n’a pas pu être créé : utilise « Copier le texte ».');return}
+    const name='Langa_rapport_script'+(UI.sheet.scope==='all'?'_tout':'_'+UI.day)+'.pdf';
+    try{await DL.save({filename:name,data:new Blob([bytes],{type:'application/pdf'})});toast('PDF prêt.')}
+    catch(e){if(e&&e.code==='declined')return;try{await DL.save({filename:name,data:bytes});toast('PDF prêt.')}catch(e2){if(!e2||e2.code!=='declined')toast('Téléchargement impossible ici : utilise « Copier le texte ».')}}
+  },
+  dlTxt(){download('Langa_rapport_script'+(UI.sheet.scope==='all'?'_tout':'_'+UI.day)+'.txt',reportText(UI.sheet.scope))},
+  dlCsv(){download('Langa_prises.csv',csvText())},
+  raccAdd(el){newRacc(el.dataset.who)},
+  openRacc(el){const r=S.racc[el.dataset.id];if(!r)return;UI.sheet={type:'racc',draft:clone(r)};renderSheet()},
+  raccCat(el){UI.sheet.draft.cat=el.dataset.c;renderSheet()},
+  raccPhoto(){const f=$('#raccFile');if(f)f.click()},
+  raccNoPhoto(){UI.sheet.draft.photo='';renderSheet()},
+  raccSave(){const d=UI.sheet.draft;if(!d.txt.trim()&&!d.photo){toast('Ajoute une description ou une photo.');return}const o=Object.assign({},d,{id:d.id||uid('r'),del:false});o.txt=o.txt.trim();put('racc',o);UI.sheet=null;renderSheet();renderView(true);toast('Raccord enregistré.')},
+  raccDel(){const o=clone(UI.sheet.draft);o.del=true;o.photo='';put('racc',o);UI.sheet=null;renderSheet();renderView(true)},
+  clearAllTests(){liveOf('takes').filter(t=>t.test).forEach(t=>{t.del=true;put('takes',t)});renderView(true);toast('Prises d’entraînement supprimées.')},
+  resetAsk(){UI.resetAsk=true;renderView(true)},
+  resetCancel(){UI.resetAsk=false;renderView(true)},
+  resetAll(){
+    liveOf('takes').forEach(t=>{t.del=true;t.events=[];put('takes',t)});
+    liveOf('racc').forEach(r=>{r.del=true;r.photo='';put('racc',r)});
+    liveOf('plan').forEach(x=>{x.del=true;put('plan',x)});
+    PTS.forEach(g=>g.i.forEach(it=>{if(S.pts[it[0]])put('pts',{id:it[0],done:!!it[2],note:''})}));
+    PREP.forEach(g=>g.i.forEach(it=>{if(S.prep[it[0]])put('prep',{id:it[0],done:false})}));
+    Object.assign(RUN,{live:false,events:[],moments:{},green:{},sel:-1,cancelAsk:false});saveRun();stopTicker();wake(false);
+    UI.resetAsk=false;renderView();toast('Tout est remis à zéro.')
+  },
+  prepTab(el){UI.resetAsk=false;UI.prepTab=el.dataset.t;saveUI();renderView()},
+  prepTick(el){const id=el.dataset.id,st=S.prep[id]||{id};const cur=el.getAttribute('aria-pressed')==='true';st.done=!cur;put('prep',st);renderView(true)},
+  ptsTick(el){const id=el.dataset.id,cur=el.getAttribute('aria-pressed')==='true';const st=S.pts[id]||{id};st.done=!cur;put('pts',st);renderView(true)},
+  planAdd(el){put('plan',{id:uid('p'),day:UI.day,time:'',txt:el.dataset.q,del:false});renderView(true)},
+  planDel(el){const o=S.plan[el.dataset.id];if(o){o.del=true;put('plan',o);renderView(true)}}
+};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const ae=document.activeElement;if(ae&&ae!==el&&/INPUT|TEXTAREA/.test(ae.tagName)&&el.dataset.act!=='tag')ae.blur();const f=ACT[el.dataset.act];if(f)f(el,e)});
+document.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.id==='raccFile'&&el.files&&el.files[0]){
+    shrink(el.files[0],720,.62).then(u=>{if(u.length>190000)return shrink(el.files[0],540,.5);return u}).then(u=>{if(UI.sheet&&UI.sheet.draft){UI.sheet.draft.photo=u;renderSheet()}}).catch(()=>toast('Photo illisible, essaie une autre image.'));
+    return;
+  }
+  const f=el.dataset&&el.dataset.f;if(!f)return;
+  if(f==='livetxt'){const l=$('#evs');if(l)l.innerHTML=evRows(RUN.events);return}
+  if(f==='note')editTake(UI.sheet.id,t=>t.note=el.value.trim());
+  else if(f==='cn'){const v=el.value.replace(/\D/g,'').slice(0,3);editTake(UI.sheet.id,t=>{t.cn=v?+v:''});renderSheet()}
+  else if(f==='evtxt')editTake(UI.sheet.id,t=>{if(t.events[+el.dataset.i])t.events[+el.dataset.i].txt=el.value.trim()});
+  else if(f==='start'){const v=hm(el.value);if(!v){toast('Heure invalide : écris par exemple 21:30.');renderSheet();return}editTake(UI.sheet.id,t=>{const d=new Date(t.day+'T'+v+':00');if(!isNaN(d))t.start=d.toISOString()});renderSheet()}
+  else if(f==='rtxt')UI.sheet.draft.txt=el.value;
+  else if(f==='rref')UI.sheet.draft.ref=el.value.trim();
+  else if(f==='ptsnote'){const id=el.dataset.id,st=S.pts[id]||{id};st.note=el.value.trim();put('pts',st)}
+  else if(f==='plantime'||f==='plantxt'){const o=S.plan[el.dataset.id];if(o){if(f==='plantime'){if(!el.value.trim())o.time='';else{const v=hm(el.value);if(!v){toast('Heure invalide : écris par exemple 14:30.');el.value=o.time||'';return}o.time=v;el.value=v}}else o.txt=el.value.trim();put('plan',o)}}
+});
+document.addEventListener('input',e=>{const el=e.target;if(el.dataset&&el.dataset.f==='livetxt'){const ev=RUN.events[RUN.sel];if(ev){ev.txt=el.value;saveRun()}return}if(el.dataset&&el.dataset.f==='rtxt'&&UI.sheet&&UI.sheet.draft)UI.sheet.draft.txt=el.value;if(el.dataset&&el.dataset.f==='rref'&&UI.sheet&&UI.sheet.draft)UI.sheet.draft.ref=el.value});
+document.addEventListener('focusout',()=>{setTimeout(()=>{if(UI.dirty&&!UI.sheet&&!fieldFocused()&&!(UI.tab==='plateau'&&RUN.live)&&UI.tab!=='cond')renderView(true)},60)});
+document.addEventListener('keydown',e=>{
+  if(e.target!==document.body||UI.sheet||e.metaKey||e.ctrlKey||e.altKey||UI.tab!=='plateau')return;
+  if(e.code==='Space'){e.preventDefault();RUN.live?endTake():startTake()}
+  else if(RUN.live){const k={KeyB:'ok',KeyR:'rev',KeyP:'pb',KeyN:'note'}[e.code];if(k)addEvent(k)}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&UI.sheet)closeSheet()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&RUN.live)wake(true)});
+
+/* ───────── Démarrage ───────── */
+renderAll();
+setSync('local');
+if(RUN.live){startTicker();wake(true)}
+initCaps();
+})();
+</script>
+</body>
+</html>
