@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Script live session Langa</title>
-<meta name="claude:search" content="Outil de script et d'assistant réalisateur pour un tournage de live session (un jour de tournage, deux jours d'installation et de démontage). Il sert à lancer chaque prise avec un feu vert plateau et un chrono, noter des remarques horodatées, cocher les moments forts, juger la prise, garder les raccords en photo et copier un rapport du jour. Pensé pour iPad et ordinateur, avec un mode nuit très sombre pour les plateaux dans le noir. Autres noms : journal de prises, rapport de script, continuité.">
+<meta name="claude:search" content="Outil de script et d'assistant réalisateur pour un tournage de live session (un jour de tournage). Il sert à lancer chaque prise avec un feu vert plateau et un chrono, noter des remarques horodatées, cocher les moments forts, juger la prise, garder les raccords en photo et copier un rapport du jour. Pensé pour iPad et ordinateur, avec un mode nuit très sombre pour les plateaux dans le noir. Autres noms : journal de prises, rapport de script, continuité.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
@@ -199,7 +199,7 @@ details.tab-d[open]>summary{border-bottom:1px solid var(--line)}
 .chk .box[aria-pressed=true]{background:var(--good);border-color:var(--good);color:var(--on-good)}
 .chk .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
 .chk.done .t{color:var(--mut);text-decoration:line-through}
-.chk input[type=text]{min-height:42px;font-size:15px}
+.chk input[type=text]{min-height:42px;font-size:16px}
 .prog{height:10px;border-radius:999px;background:var(--surf2);overflow:hidden;border:1px solid var(--line)}
 .prog i{display:block;height:100%;background:var(--good)}
 .guide h3{font:700 24px/1 var(--f-d);letter-spacing:.04em;text-transform:uppercase;margin-bottom:10px}
@@ -210,7 +210,7 @@ details.tab-d[open]>summary{border-bottom:1px solid var(--line)}
 @media (max-width:560px){.guide dl{grid-template-columns:1fr}}
 .say{padding:10px 12px;border-radius:10px;background:var(--surf2);border-left:6px solid var(--warm);font-weight:600}
 .pt{display:grid;grid-template-columns:62px 1fr 44px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-.pt input[data-f=plantime]{padding:6px;font-family:var(--f-m);font-size:15px;text-align:center}
+.pt input[data-f=plantime]{padding:6px;font-family:var(--f-m);font-size:16px;text-align:center}
 /* feuilles */
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40}
 .sheet{position:fixed;z-index:41;inset:0;background:var(--bg);display:flex;flex-direction:column}
@@ -466,6 +466,9 @@ html[data-skin=mac] .pill.v-bp{background:var(--good);color:var(--on-good,#fff)}
 .pas-ticks span{position:absolute;top:12px;transform:translateX(-50%);font:600 11px var(--f-m);color:var(--mut);white-space:nowrap}
 .pas-ticks span:first-child{transform:none}.pas-ticks span:last-child{transform:translateX(-100%)}
 .pas-lab{font:700 16px var(--f-m);margin-top:2px}
+.cw{position:relative;display:inline-flex}
+.chip.lp{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.chipx{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;border:0;background:var(--bad);color:var(--on-bad,#fff);font:700 17px/1 var(--f-b);display:grid;place-items:center;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer;z-index:2}
 </style>
 
 <script>
@@ -857,8 +860,8 @@ function vPlateau0(){
       ${steps}
       <div class="card" ${od(2)}>
         <div class="lbl">Bloc de la prise</div>
-        <div class="chips">${BLOCS.map(x=>`<button class="chip" style="--c:${x.col}" data-act="bloc" data-bloc="${x.id}" aria-pressed="${bid===x.id}"><i class="dot"></i>${esc(x.short)}</button>`).join('')}<button class="chip addb" data-act="blocAdd">+ Bloc</button></div>
-        ${live?'':(UI.delB===bid?`<div class="row" style="margin-top:10px;align-items:center"><span class="small">Supprimer le bloc <b>${esc(b.short)}</b> ?</span><button class="btn badf" data-act="blocDelOk">Oui, supprimer</button><button class="btn" data-act="blocDelNo">Garder</button></div>`:`<button class="btn ghost" style="margin-top:10px;min-height:36px;font-size:13px" data-act="blocDel">Supprimer le bloc ${esc(b.short)}</button>`)}
+        <div class="chips">${BLOCS.map(x=>`<span class="cw"><button class="chip lp" style="--c:${x.col}" data-act="bloc" data-bloc="${x.id}" aria-pressed="${bid===x.id}"><i class="dot"></i>${esc(x.short)}</button>${!live&&UI.delB===x.id?`<button class="chipx" data-act="blocDelOk" aria-label="Supprimer le bloc ${esc(x.short)}">×</button>`:''}</span>`).join('')}<button class="chip addb" data-act="blocAdd">+ Bloc</button></div>
+        ${!live&&UI.delB?'<p class="muted small" style="margin:8px 0 0">Touche la croix pour supprimer ce bloc (possible s’il est vide).</p>':''}
       </div>
       ${slate}
       <div class="card" ${od(5)}><div class="sw"><button role="switch" aria-checked="${UI.practice}" aria-label="Mode entraînement" data-act="practice"></button><div><b>Mode entraînement</b><div class="muted small">Pour t’exercer avant le tournage. Les essais restent séparés du vrai journal.</div></div></div></div>
@@ -1287,19 +1290,18 @@ async function download(name,data){try{await DL.save({filename:name,data});toast
 const ACT={
   tab(el){UI.tab=el.dataset.tab;renderTabs();renderView();$('#view').scrollTop=0},
   day(el){if(RUN.live){toast('Coupe la prise en cours avant de changer de jour.');return}UI.day=el.dataset.day;saveUI();renderTop();renderView()},
-  blocDel(){if(RUN.live)return;const id=UI.bloc,n=liveOf('takes').filter(t=>t.bloc===id).length;
-    if(BLOCS.length<=1){toast('Il faut garder au moins un bloc.');return}
-    if(n){toast('Le bloc '+blocOf(id).short+' contient '+n+' prise(s) : supprime-les d’abord (onglet Prises).');return}
-    UI.delB=id;renderView(true)},
-  blocDelNo(){UI.delB=null;renderView(true)},
-  blocDelOk(){const id=UI.delB;UI.delB=null;const i=BLOCS.findIndex(x=>x.id===id);if(i<0||RUN.live)return;
-    BLOCS.splice(i,1);UI.rm=(UI.rm||[]).filter(x=>x!==id).concat(id);UI.bloc=BLOCS[Math.min(i,BLOCS.length-1)].id;saveUI();renderView(true);toast('Bloc '+id+' supprimé.')},
-  blocAdd(){const id='B'+(maxBloc()+1);UI.rm=(UI.rm||[]).filter(x=>x!==id);ensureBloc(id);if(!RUN.live){UI.bloc=id}saveUI();renderView(true);toast('Bloc '+id+' ajouté.')},
+  blocDelOk(){const id=UI.delB;UI.delB=null;if(!id||RUN.live)return;
+    const n=liveOf('takes').filter(t=>t.bloc===id).length;
+    if(BLOCS.length<=1){toast('Il faut garder au moins un bloc.');renderView(true);return}
+    if(n){toast('Le bloc '+blocOf(id).short+' contient '+n+' prise(s) : supprime-les d’abord (onglet Prises).');renderView(true);return}
+    const i=BLOCS.findIndex(x=>x.id===id);if(i<0)return;
+    BLOCS.splice(i,1);UI.rm=(UI.rm||[]).filter(x=>x!==id).concat(id);if(UI.bloc===id)UI.bloc=BLOCS[Math.min(i,BLOCS.length-1)].id;saveUI();renderView(true);toast('Bloc '+id+' supprimé.')},
+  blocAdd(){UI.delB=null;const id='B'+(maxBloc()+1);UI.rm=(UI.rm||[]).filter(x=>x!==id);ensureBloc(id);if(!RUN.live){UI.bloc=id}saveUI();renderView(true);toast('Bloc '+id+' ajouté.')},
   wallClear(){try{localStorage.removeItem(LW)}catch(e){}applyWall();renderView(true);toast('Fond retiré.')},
   skin(){UI.skin=UI.skin==='mac'?'classic':'mac';saveUI();applyTheme();renderTop();if(UI.tab==='prep')renderView(true)},
   theme(){const o=['auto','light','dark','night'];UI.theme=o[(o.indexOf(UI.theme)+1)%o.length];saveUI();applyTheme();renderTop();if(UI.tab==='prep')renderView(true)},
   syncInfo(){toast({local:'Les données restent sur cet appareil. La synchro n’est pas disponible ici.',wait:'Synchro en cours…',ok:'Tout est synchronisé entre tes appareils.',slow:'Pas de réponse du réseau. Tout est gardé sur l’appareil et partira dès que ça revient.',err:'Une écriture a échoué. Elle sera retentée toute seule.'}[syncSt])},
-  bloc(el){if(RUN.live)return;UI.delB=null;UI.bloc=el.dataset.bloc;saveUI();renderView(true)},
+  bloc(el){if(RUN.live||Date.now()<lpUntil)return;UI.delB=null;UI.bloc=el.dataset.bloc;saveUI();renderView(true)},
   practice(){UI.practice=!UI.practice;saveUI();renderView(true)},
   green(el){const g=el.dataset.g;RUN.green[g]=!RUN.green[g];saveRun();$('#gg').innerHTML=greenHtml();$('#gcount').textContent=GREEN.filter(x=>RUN.green[x.id]).length+'/'+GREEN.length},
   greenAll(){GREEN.forEach(g=>RUN.green[g.id]=true);saveRun();renderView(true)},
@@ -1377,7 +1379,7 @@ document.addEventListener('change',e=>{
   if(f==='livetxt'){const l=$('#evs');if(l)l.innerHTML=evRows(RUN.events);return}
   if(f==='seglen'){const L=el.value.trim()?parseLen(el.value):0;if(el.value.trim()&&!L){toast('Durée invalide : écris par exemple 03:40.');renderSheet();return}editTake(UI.sheet.id,t=>{t.seg=Object.assign({},t.seg,{len:L||0})});renderSheet();return}
   if(f==='note')editTake(UI.sheet.id,t=>t.note=el.value.trim());
-  else if(f==='cn'){const v=el.value.replace(/\D/g,'').slice(0,3);editTake(UI.sheet.id,t=>{t.cn=v?+v:''});renderSheet()}
+  else if(f==='cn'){const v=el.value.replace(/\D/g,'').slice(0,3);editTake(UI.sheet.id,t=>{t.cn=v?+v:''});renderSheet();const me=S.takes[UI.sheet.id],du=v&&me&&!me.test?liveOf('takes').find(x=>x.id!==me.id&&!x.test&&x.day===me.day&&+x.cn===+v):null;if(du)toast('Attention : la prise caméra '+p2(+v)+' est déjà utilisée par '+lbl(du)+'.')}
   else if(f==='evtxt')editTake(UI.sheet.id,t=>{if(t.events[+el.dataset.i])t.events[+el.dataset.i].txt=el.value.trim()});
   else if(f==='start'){const v=hm(el.value);if(!v){toast('Heure invalide : écris par exemple 21:30.');renderSheet();return}editTake(UI.sheet.id,t=>{const d=new Date(t.day+'T'+v+':00');if(!isNaN(d))t.start=d.toISOString()});renderSheet()}
   else if(f==='rtxt')UI.sheet.draft.txt=el.value;
@@ -1392,6 +1394,15 @@ document.addEventListener('keydown',e=>{
   if(e.code==='Space'){e.preventDefault();RUN.live?endTake():startTake()}
   else if(RUN.live){const k={KeyB:'ok',KeyR:'rev',KeyP:'pb',KeyN:'note'}[e.code];if(k)addEvent(k)}
 });
+
+/* Appui long sur un bloc : fait apparaître la croix de suppression */
+let lpUntil=0,lpT=null,lpXY=null;
+const lpStop=()=>{clearTimeout(lpT);lpT=null};
+document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('.chip.lp');if(!c||RUN.live)return;lpXY=[e.clientX,e.clientY];lpStop();
+  lpT=setTimeout(()=>{lpT=null;lpUntil=Date.now()+400;UI.delB=c.dataset.bloc;renderView(true);clearTimeout(window.__delT);window.__delT=setTimeout(()=>{if(UI.delB&&!RUN.live){UI.delB=null;renderView(true)}},6000)},550)});
+document.addEventListener('pointermove',e=>{if(lpT&&lpXY&&Math.hypot(e.clientX-lpXY[0],e.clientY-lpXY[1])>10)lpStop()});
+document.addEventListener('pointerup',lpStop);document.addEventListener('pointercancel',lpStop);
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.chip.lp'))e.preventDefault()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&UI.sheet)closeSheet()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&RUN.live)wake(true)});
 
