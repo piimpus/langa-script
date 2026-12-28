@@ -39,7 +39,7 @@
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><b>LANGA</b><span>Script · live session</span></div>
+    <div class="brand"><b id="projT">LANGA</b><span>Script · live session</span></div>
     <div class="days" id="days" role="tablist" aria-label="Jour de tournage"></div>
     <button class="bkb" id="bkB" data-act="backup" title="Télécharger un fichier de sauvegarde de tout le tournage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11"/><path d="m7.5 10 4.5 4.5L16.5 10"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span><b>Sauvegarder</b><small id="bkS"></small></span></button>
     <button class="pdfb" id="pdfB" data-act="exportPdf" title="Télécharger le rapport complet en PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg><span><b>Exporter le PDF</b><small>rapport complet</small></span></button>
@@ -271,8 +271,7 @@ html[data-skin=mac] .days button[aria-selected=true] small{opacity:1;color:var(-
 html[data-skin=mac] .sync,html[data-skin=mac] .themeb,html[data-skin=mac] .skinb{min-height:34px;border:0;background:var(--surf2);border-radius:8px;font:500 12px var(--f-b);padding:0 11px}
 .skinb{min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surf2);font-size:13px;font-weight:600}
 @media (min-width:900px){
-  html[data-skin=mac] .brand::before{content:"";display:block;width:12px;height:12px;border-radius:50%;background:#FF5F57;box-shadow:20px 0 0 #FEBC2E,40px 0 0 #28C840;position:absolute;left:0;top:50%;transform:translateY(-50%)}
-  html[data-skin=mac] .brand{padding-left:62px;position:relative}
+  html[data-skin=mac] .brand{position:relative}
   html[data-skin=mac] .top{padding-left:16px}
   html[data-skin=mac] #app{display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
   html[data-skin=mac] .top{grid-column:1/-1;grid-row:1}
@@ -325,7 +324,7 @@ html[data-skin=mac] .sw button[aria-checked=true]{background:var(--good)}
 html[data-skin=mac] .sw button[aria-checked=true]::after{background:#fff}
 html[data-skin=mac] .stat b{font:600 28px/1 var(--f-d)}
 html[data-skin=mac] .take .id{font:700 22px/1 var(--f-d);letter-spacing:-.01em}
-html[data-skin=mac] .pill{border:0;background:var(--surf2);font:600 11px var(--f-b);letter-spacing:.02em;text-transform:none}
+html[data-skin=mac] .pill{border:0;font:600 11px var(--f-b);letter-spacing:.02em;text-transform:none}
 html[data-skin=mac] .pill.test{background:none;box-shadow:inset 0 0 0 1px var(--warn)}
 html[data-skin=mac] details.tab-d>summary b{font:600 19px/1.1 var(--f-d);letter-spacing:-.01em;text-transform:none}
 html[data-skin=mac] .kv dt{font:600 11px var(--f-b);letter-spacing:.03em}
@@ -394,7 +393,7 @@ html[data-skin=mac] .g.on{background:linear-gradient(180deg,color-mix(in srgb,va
 html[data-skin=mac] .steps li{border-radius:14px;background:var(--surf2);box-shadow:inset 0 1px 0 var(--gl-hi),inset 0 0 0 1px var(--gl-lo)}
 html[data-skin=mac] .steps li.on{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 76%,#fff),var(--acc))}
 html[data-skin=mac] .hint3{border-radius:18px}
-html[data-skin=mac] .pill{background:var(--surf2);box-shadow:inset 0 0 0 1px var(--gl-lo)}
+html[data-skin=mac] .pill:not([class*=v-]):not(.test){background:var(--surf2);box-shadow:inset 0 0 0 1px var(--gl-lo)}
 /* gros boutons Tourner / Coupez */
 html[data-skin=mac] .go{border-radius:30px;background:linear-gradient(180deg,color-mix(in srgb,var(--warm) 72%,#fff),var(--warm));box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -2px 6px rgba(0,0,0,.12),0 12px 28px color-mix(in srgb,var(--warm) 40%,transparent)}
 html[data-skin=mac] .go.stop{background:linear-gradient(180deg,color-mix(in srgb,var(--bad) 72%,#fff),var(--bad));box-shadow:inset 0 2px 0 rgba(255,255,255,.5),inset 0 -2px 6px rgba(0,0,0,.14),0 12px 28px color-mix(in srgb,var(--bad) 40%,transparent)}
@@ -448,6 +447,17 @@ html[data-skin=mac] .bkb.stale svg{color:var(--on-warm)}
 @media (max-width:1299px){html[data-skin=mac] .skinb{display:none}}
 @media (max-width:1199px){html[data-skin=mac] .sync span,html[data-skin=mac] .brand span{display:none}html[data-skin=mac] .sync{padding:0 13px}}
 @media (max-width:560px){.bkb b,.pdfb b{font-size:14px;white-space:nowrap}.bkb,.pdfb{padding:0 10px;gap:7px}.bkb small,.pdfb small{font-size:10.5px}}
+/* switch centré, bouton + Bloc, fond d'écran */
+html[data-skin=mac] .sw button::after{top:5px;left:5px}
+html[data-skin=mac] .sw button[aria-checked=true]::after{left:29px}
+.chip.addb{border-style:dashed;background:none;color:var(--mut)}
+html[data-skin=mac] .chip.addb{box-shadow:inset 0 0 0 1.5px var(--line);background:none;color:var(--mut)}
+html[data-wall]{--veil:rgba(255,255,255,.2)}
+html[data-wall][data-theme=dark]{--veil:rgba(0,0,0,.4)}
+@media (prefers-color-scheme:dark){html[data-wall]:not([data-theme=light]):not([data-theme=night]){--veil:rgba(0,0,0,.4)}}
+html[data-wall]:not([data-theme=night]){background:linear-gradient(var(--veil),var(--veil)),var(--wall) center/cover fixed !important}
+html[data-wall]:not([data-theme=night]) body{background:transparent}
+html[data-skin=mac] .pill.v-bp{background:var(--good);color:var(--on-good,#fff)}html[data-skin=mac] .pill.v-sec{background:var(--warn);color:var(--on-warn,#fff)}html[data-skin=mac] .pill.v-ng{background:var(--bad);color:var(--on-bad,#fff)}html[data-skin=mac] .pill.v-fd{background:var(--mut);color:var(--bg)}
 </style>
 
 <script>
@@ -460,9 +470,10 @@ const hm=v=>{const m=String(v).trim().match(/^(\d{1,2})\s*(?:[:hH.]\s*(\d{1,2})?
 const clone=o=>JSON.parse(JSON.stringify(o));
 
 /* ───────── Données du projet ───────── */
-const DAYS=[{k:'2026-12-27',s:'Installation',l:'Dim. 27',kind:'installation'},{k:'2026-12-28',s:'Installation',l:'Lun. 28',kind:'installation'},{k:'2026-12-29',s:'Tournage',l:'Mar. 29',shoot:true}];
+const DAYS=[{k:'2026-12-29',s:'Tournage',l:'Mar. 29',shoot:true}];
 const SHOOT=DAYS.find(d=>d.shoot).k;
 const isShoot=k=>k===SHOOT;
+const dayL=k=>(DAYS.find(d=>d.k===k)||{l:k}).l;
 const BLOCS=[
  {id:'B1',short:'B1',name:'Intro · Détresse II · Process',col:'var(--b1)'},
  {id:'B2',short:'B2',name:'Lesté',col:'var(--b2)'},
@@ -623,19 +634,26 @@ let lsOk=false;
 try{const a=JSON.parse(localStorage.getItem(LS)||'null');if(a){S=Object.assign(S,a);lsOk=true}}catch(e){}
 try{const a=JSON.parse(localStorage.getItem(LU)||'null');if(a)Object.assign(UI,a,{sheet:null,dirty:false});if(a&&a.at!==today)UI.day=DAYS.some(d=>d.k===today)?today:SHOOT;if(!DAYS.some(d=>d.k===UI.day))UI.day=SHOOT}catch(e){}
 try{const a=JSON.parse(localStorage.getItem(LR)||'null');if(a&&a.live&&Date.now()-a.start<6*3600e3)RUN=Object.assign(RUN,a)}catch(e){}
+try{const a=JSON.parse(localStorage.getItem(LU)||'null');if(a&&a.xb>3)for(let i=4;i<=Math.min(a.xb,30);i++)ensureBloc('B'+i)}catch(e){}
 let warned=false;
 let mirT;
 function mirror(){clearTimeout(mirT);mirT=setTimeout(()=>{try{const r=indexedDB.open('langa-script',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>{try{const tx=r.result.transaction('k','readwrite');tx.objectStore('k').put(JSON.stringify(S),'S');tx.oncomplete=()=>r.result.close()}catch(e){}}}catch(e){}},700)}
 function mirrorRead(){return new Promise(res=>{try{const r=indexedDB.open('langa-script',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>res(null);r.onsuccess=()=>{try{const g=r.result.transaction('k').objectStore('k').get('S');g.onsuccess=()=>{r.result.close();try{res(JSON.parse(g.result||'null'))}catch(e){res(null)}};g.onerror=()=>res(null)}catch(e){res(null)}}}catch(e){res(null)}})}
 function persist(){mirror();setTimeout(updateBk,0);try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){if(!warned){warned=true;toast('Mémoire de l’appareil pleine : les photos restent seulement dans la synchro.')}}}
-function saveUI(){try{localStorage.setItem(LU,JSON.stringify({at:today,day:UI.day,bloc:UI.bloc,theme:UI.theme,skin:UI.skin,practice:UI.practice,filter:UI.filter,prepTab:UI.prepTab,hintOff:UI.hintOff}))}catch(e){}}
+function saveUI(){try{localStorage.setItem(LU,JSON.stringify({xb:maxBloc(),proj:UI.proj,at:today,day:UI.day,bloc:UI.bloc,theme:UI.theme,skin:UI.skin,practice:UI.practice,filter:UI.filter,prepTab:UI.prepTab,hintOff:UI.hintOff}))}catch(e){}}
 function saveRun(){try{localStorage.setItem(LR,JSON.stringify(RUN))}catch(e){}}
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const fmtD=ms=>{const s=Math.max(0,Math.floor(ms/1000));return p2(Math.floor(s/60))+':'+p2(s%60)};
 const fmtT=ms=>fmtD(ms)+'.'+Math.floor((Math.max(0,ms)%1000)/100);
 const hhmm=iso=>{const d=new Date(iso);return p2(d.getHours())+':'+p2(d.getMinutes())};
 const dayFull=k=>new Date(k+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-const blocOf=id=>BLOCS.find(b=>b.id===id)||BLOCS[4];
+const BCOL=['var(--b1)','var(--b2)','var(--b3)','var(--b4)','var(--b5)'];
+const bNum=id=>/^B\d+$/.test(id)?+id.slice(1):0;
+function ensureBloc(id){let b=BLOCS.find(x=>x.id===id);if(b)return b;if(!bNum(id))return null;
+  b={id,short:id,name:'',col:BCOL[(bNum(id)-1)%5]};const mi=BLOCS.findIndex(x=>x.id==='MON');BLOCS.splice(mi<0?BLOCS.length:mi,0,b);
+  const bs=BLOCS.filter(x=>bNum(x.id)).sort((x,y)=>bNum(x.id)-bNum(y.id)),rest=BLOCS.filter(x=>!bNum(x.id));BLOCS.length=0;BLOCS.push(...bs,...rest);return b}
+const maxBloc=()=>Math.max(3,...BLOCS.map(b=>bNum(b.id)));
+const blocOf=id=>ensureBloc(id)||BLOCS.find(b=>b.id==='AUT');
 const lbl=t=>blocOf(t.bloc).short+' · P'+t.n;
 /* Nomenclature caméra : CAM_CARTE_PRISE_DATE, ex. A01_M01_03_291226 */
 const CAMF=[['A','M','CF 512 Go'],['B','N','CF 256 Go'],['C','O','CF 256 Go'],['D','P','SD 128 Go'],['E','Q','SD 64 Go'],['F','R','']];
@@ -690,6 +708,9 @@ function subscribe(c){
   },()=>setSync('err'));
 }
 /* ───────── Sauvegarde ───────── */
+const LW='langa-wall-v1';
+function applyWall(){const r=document.documentElement;let u=null;try{u=localStorage.getItem(LW)}catch(e){}
+  if(u){r.style.setProperty('--wall','url("'+u+'")');r.setAttribute('data-wall','1')}else{r.style.removeProperty('--wall');r.removeAttribute('data-wall')}}
 const LB='langa-backup-v1';
 let BKM={at:0,n:0};try{const a=JSON.parse(localStorage.getItem(LB)||'null');if(a)BKM=a}catch(e){}
 const realTakes=()=>liveOf('takes').filter(t=>!t.test).length;
@@ -759,7 +780,10 @@ const ICONS={
 };
 const TABS=[['plateau','Plateau'],['prises','Prises'],['cond','Conducteur'],['racc','Raccords'],['prep','Préparer']];
 function renderTabs(){$('#tabs').innerHTML=TABS.map(t=>`<button class="tab" data-act="tab" data-tab="${t[0]}" aria-current="${UI.tab===t[0]}">${ICONS[t[0]]}<span>${t[1]}</span></button>`).join('')}
+const projName=()=>((UI.proj||'').trim()||'LANGA').slice(0,40);
 function renderTop(){
+  $('#projT').textContent=projName();document.title='Script · '+projName();
+  $('#days').style.display=DAYS.length>1?'':'none';
   $('#days').innerHTML=DAYS.map(d=>`<button role="tab" data-act="day" data-day="${d.k}" aria-selected="${UI.day===d.k}"><b>${d.s}</b><small>${d.l}</small></button>`).join('');
   $('#skinB').textContent='Style : '+(UI.skin==='mac'?'macOS':'classique');
   updateBk();
@@ -803,7 +827,6 @@ function vPlateau0(){
         <div class="takeno" style="--c:${b.col}">${esc(b.short)} · P${n}<small>${esc(dayFull(live?RUN.day:UI.day))}</small></div>
         <div>${live?'<div class="live-flag"><i></i>ÇA TOURNE</div>':''}<div class="clock ${live?'':'idle'}" id="clock">${live?fmtT(Date.now()-RUN.start):'00:00.0'}</div></div>
       </div>
-      ${live?`<p class="bname" style="margin:0">${esc(b.name)}</p>`:''}
       <button class="go ${live?'stop':''}" data-act="${live?'stop':'start'}">${live?'Coupez<small>Arrête le chrono et ouvre le verdict</small>':'Tourner<small>Lance le chrono de la prise'+(gc<GREEN.length?' · feu vert incomplet '+gc+'/'+GREEN.length:'')+'</small>'}</button>
       ${live?`<button class="btn ghost bad" data-act="cancelLive">${RUN.cancelAsk?'Confirmer : ne pas enregistrer cette prise':'Annuler cette prise (lancée par erreur)'}</button>`:''}
       <p class="muted small hide-touch">Raccourcis clavier : Espace tourne et coupe · B bon moment · R à revoir · P problème · N note</p>
@@ -826,8 +849,7 @@ function vPlateau0(){
       ${steps}
       <div class="card" ${od(2)}>
         <div class="lbl">Bloc de la prise</div>
-        <div class="chips">${BLOCS.map(x=>`<button class="chip" style="--c:${x.col}" data-act="bloc" data-bloc="${x.id}" aria-pressed="${bid===x.id}"><i class="dot"></i>${esc(x.short)}</button>`).join('')}</div>
-        <p class="bname">${esc(b.name)}</p>
+        <div class="chips">${BLOCS.map(x=>`<button class="chip" style="--c:${x.col}" data-act="bloc" data-bloc="${x.id}" aria-pressed="${bid===x.id}"><i class="dot"></i>${esc(x.short)}</button>`).join('')}<button class="chip addb" data-act="blocAdd">+ Bloc</button></div>
       </div>
       ${slate}
       <div class="card" ${od(5)}><div class="sw"><button role="switch" aria-checked="${UI.practice}" aria-label="Mode entraînement" data-act="practice"></button><div><b>Mode entraînement</b><div class="muted small">Pour t’exercer avant le tournage. Les essais restent séparés du vrai journal.</div></div></div></div>
@@ -878,7 +900,7 @@ function vPrises0(){
 function vCond(){
   return `<section class="stack">
     <div class="card"><div class="lbl">Tournage le mardi 29 décembre 2026 · Saint-Herblain · Carré.Music</div>
-      <p>Les 27 et 28 sont des jours d’installation, sans prises. Découpage proposé : <b>B1</b> Intro, Détresse II et Process · <b>B2</b> Lesté · <b>B3</b> Dark Night. Les coupes servent à déplacer le carré hors champ et à réarranger les caméras avant Lesté.</p>
+      <p>Découpage proposé : <b>B1</b> Intro, Détresse II et Process · <b>B2</b> Lesté · <b>B3</b> Dark Night. Les coupes servent à déplacer le carré hors champ et à réarranger les caméras avant Lesté.</p>
       <p class="muted small" style="margin-top:8px">Sources : compte rendu de réunion de réalisation (26/11) et note d’intention (17/11). Le repère <span class="ni">NI</span> marque ce qui vient seulement de la note d’intention. En cas de différence, le compte rendu prime.</p></div>
     ${TABL.map((t,i)=>`<details class="tab-d" style="--c:${t.c}" ${i===0?'open':''}><summary><b>${esc(t.t)}</b><span>${esc(t.s)}</span></summary><dl class="kv">${t.r.map(r=>`<dt>${esc(r[0])}</dt><dd class="${r[3]?'hl':''}">${esc(r[1])}${r[2]?'<span class="ni">NI</span>':''}</dd>`).join('')}</dl></details>`).join('')}
     <details class="tab-d" style="--c:var(--b3)" open><summary><b>Bascule Lesté vers Dark Night</b><span>Le moment clé : transition longue, voulue</span></summary><ol class="steps-n">${BASC.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p style="padding:0 16px 14px" class="muted small">On doit comprendre qu’on change d’univers, pas seulement de couleur.</p></details>
@@ -944,7 +966,7 @@ function guideHtml(){return `<div class="stack guide">
     <li>Fin de journée : ouvre Prises puis Rapport du jour et copie le texte dans un mail ou un message.</li></ul></div>
 </div>`}
 function vPrep(){
-  const seg=[['guide','Guide'],['avant','Avant le tournage'],['valider','À valider'],['plan','Planning'],['sav','Sauvegarde'],['reg','Remise à zéro']];
+  const seg=[['guide','Guide'],['avant','Avant le tournage'],['valider','À valider'],['plan','Planning'],['sav','Sauvegarde'],['aff','Affichage'],['reg','Remise à zéro']];
   let body='';
   if(UI.prepTab==='guide')body=guideHtml();
   else if(UI.prepTab==='avant'){const [d,n]=progress(PREP,'prep');body=`<div class="stack"><div class="card"><div class="lbl">${d} sur ${n} faits</div><div class="prog"><i style="width:${Math.round(100*d/n)}%"></i></div></div>${checkList(PREP,'prep')}</div>`}
@@ -953,15 +975,18 @@ function vPrep(){
     const n=realTakes();
     body=`<div class="stack"><div class="card"><div class="lbl">Fichier de sauvegarde</div><p>${n} prise(s) en mémoire${BKM.at?' · dernière sauvegarde '+agoTxt(BKM.at):' · aucune sauvegarde faite'}.</p><p class="muted small" style="margin:6px 0 12px">Télécharge un fichier avec tout le tournage (prises, raccords, planning, photos). À faire après chaque bloc, et avant de fermer l’outil le soir.</p><div class="row"><button class="btn pri" data-act="backup">Sauvegarder maintenant</button><button class="btn" data-act="exportPdf">Exporter le PDF</button></div></div>
     <div class="card"><div class="lbl">Restaurer</div><p class="muted small" style="margin-bottom:12px">Si l’outil a perdu des prises, ou sur un autre appareil : choisis un fichier de sauvegarde. Rien n’est effacé, seules les données plus récentes sont ajoutées.</p><label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">Choisir un fichier…<input type="file" id="bkFile" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
-    <div class="card"><div class="lbl">Affichage</div><p class="muted small" style="margin-bottom:12px">Si l’outil est lent sur cet appareil, repasse au style classique.</p><div class="row"><button class="btn" data-act="skin">Style : ${UI.skin==='mac'?'macOS (verre)':'classique'}</button><button class="btn" data-act="theme">Thème : ${{auto:'auto',light:'jour',dark:'sombre',night:'nuit'}[UI.theme]}</button></div></div>
     <div class="card"><div class="lbl">Protections en place</div><ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px"><li>Chaque prise est enregistrée sur l’appareil dès que tu la coupes. Si la page plante ou se recharge, la prise en cours reprend avec son chrono.</li><li>Une seconde copie est gardée à part dans l’appareil. Elle est rechargée toute seule si la première disparaît.</li><li>Un rappel s’affiche toutes les 5 prises ou 45 minutes.</li></ul><p class="muted small" style="margin-top:10px">Ne vide pas les données de Safari et n’utilise pas la navigation privée : tout serait perdu, sauf le fichier de sauvegarde.</p></div></div>`}
+  else if(UI.prepTab==='aff'){
+    body=`<div class="stack"><div class="card"><div class="lbl">Nom du projet</div><p class="muted small" style="margin-bottom:10px">Affiché en haut à gauche et en tête du rapport et du PDF.</p><input type="text" data-f="proj" value="${esc(UI.proj||'')}" placeholder="LANGA" maxlength="40" autocomplete="off" aria-label="Nom du projet"></div>
+    <div class="card"><div class="lbl">Fond d’écran</div><p class="muted small" style="margin-bottom:12px">Choisis une image de l’appareil (photo, capture…). Les panneaux en verre la laissent apparaître.${localStorage.getItem(LW)?'':' Aucun fond choisi.'}</p><div class="row"><label class="btn pri" style="display:inline-flex;align-items:center;cursor:pointer">Choisir une image…<input type="file" id="wallFile" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"></label><button class="btn" data-act="wallClear" ${localStorage.getItem(LW)?'':'disabled'}>Retirer le fond</button></div></div>
+    <div class="card"><div class="lbl">Style et thème</div><p class="muted small" style="margin-bottom:12px">Si l’outil est lent sur cet appareil, repasse au style classique.</p><div class="row"><button class="btn" data-act="skin">Style : ${UI.skin==='mac'?'macOS (verre)':'classique'}</button><button class="btn" data-act="theme">Thème : ${{auto:'auto',light:'jour',dark:'sombre',night:'nuit'}[UI.theme]}</button></div></div></div>`}
   else if(UI.prepTab==='reg'){
     const nt=liveOf('takes').filter(t=>t.test).length,nr=liveOf('takes').filter(t=>!t.test).length;
     body=`<div class="stack"><div class="card"><div class="lbl">Prises d’entraînement</div><p>${nt} prise(s) d’essai, tous jours confondus.</p><p class="muted small" style="margin:6px 0 12px">Les vraies prises, les raccords et le planning ne sont pas touchés.</p><button class="btn bad" data-act="clearAllTests" ${nt?'':'disabled'}>Supprimer les prises d’entraînement</button></div>
     <div class="card"><div class="lbl">Tout remettre à zéro</div><p>Efface toutes les prises (${nr} vraie(s) et ${nt} d’essai), tous les raccords et leurs photos, le planning, les notes des points à valider, et décoche toutes les cases. Les numéros de prise repartent à P1.</p><p class="muted small" style="margin:6px 0 12px">Sur tes autres appareils synchronisés, tout est effacé aussi. Pense à copier le rapport avant si tu veux le garder.</p>
     ${UI.resetAsk?'<div class="row"><button class="btn badf" data-act="resetAll">Oui, tout effacer</button><button class="btn" data-act="resetCancel">Annuler</button></div>':'<button class="btn bad" data-act="resetAsk">Tout remettre à zéro</button>'}</div></div>`}
   else{const it=liveOf('plan').filter(x=>x.day===UI.day).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
-    body=`<div class="stack"><div class="card"><div class="lbl">Ajouter au planning de ${esc(DAYS.find(d=>d.k===UI.day).l)}</div><div class="chips">${PLANQ.map(q=>`<button class="chip" data-act="planAdd" data-q="${esc(q)}">${esc(q)}</button>`).join('')}<button class="chip" data-act="planAdd" data-q="">Autre</button></div><p class="muted small" style="margin-top:10px">Aucun horaire n’est connu pour l’instant : renseigne-les au fur et à mesure.</p></div>
+    body=`<div class="stack"><div class="card"><div class="lbl">Ajouter au planning de ${esc(dayL(UI.day))}</div><div class="chips">${PLANQ.map(q=>`<button class="chip" data-act="planAdd" data-q="${esc(q)}">${esc(q)}</button>`).join('')}<button class="chip" data-act="planAdd" data-q="">Autre</button></div><p class="muted small" style="margin-top:10px">Aucun horaire n’est connu pour l’instant : renseigne-les au fur et à mesure.</p></div>
     <div class="card">${it.length?it.map(x=>`<div class="pt"><input type="text" inputmode="numeric" maxlength="5" data-f="plantime" data-id="${x.id}" value="${esc(x.time||'')}" placeholder="HH:MM" aria-label="Heure (24 h)"><input type="text" data-f="plantxt" data-id="${x.id}" value="${esc(x.txt)}" placeholder="Quoi ?" aria-label="Description"><button class="btn bad" style="padding:0" data-act="planDel" data-id="${x.id}" aria-label="Supprimer">✕</button></div>`).join(''):'<p class="muted">Rien de prévu pour ce jour.</p>'}</div></div>`}
   return `<section class="stack"><div class="seg">${seg.map(s=>`<button class="chip" data-act="prepTab" data-t="${s[0]}" aria-pressed="${UI.prepTab===s[0]}">${s[1]}</button>`).join('')}</div>${body}</section>`;
 }
@@ -990,7 +1015,7 @@ function sheetRacc(){
   const dr=UI.sheet.draft;
   return `<div class="sheet-bg" data-act="closeSheet"></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Raccord">
-    <div class="sh-head"><div><div class="lbl" style="margin:0">Raccord · ${esc(DAYS.find(d=>d.k===dr.day).l)}</div><div style="font:700 34px/1 var(--f-d);letter-spacing:.03em;text-transform:uppercase">${esc(dr.who)}</div></div><button class="btn ghost" data-act="closeSheet">Annuler</button></div>
+    <div class="sh-head"><div><div class="lbl" style="margin:0">Raccord · ${esc(dayL(dr.day))}</div><div style="font:700 34px/1 var(--f-d);letter-spacing:.03em;text-transform:uppercase">${esc(dr.who)}</div></div><button class="btn ghost" data-act="closeSheet">Annuler</button></div>
     <div class="sh-body">
       <div><h3>Catégorie</h3><div class="chips">${RCAT.map(c=>`<button class="chip" data-act="raccCat" data-c="${esc(c)}" aria-pressed="${dr.cat===c}">${esc(c)}</button>`).join('')}</div></div>
       <div><h3>Photo</h3>${dr.photo?`<img class="ph-prev" src="${dr.photo}" alt="Photo du raccord">`:'<p class="muted small">Pas encore de photo.</p>'}
@@ -1029,7 +1054,7 @@ function closeSheet(){
 /* ───────── Rapport ───────── */
 function reportText(scope){
   const days=scope==='all'?DAYS:[DAYS.find(d=>d.k===UI.day)];
-  const o=['LANGA · LIVE SESSION · Carré.Music','Rapport de script','Script : Tom Depont du 94 Studio',''];
+  const o=[projName().toUpperCase()+' · LIVE SESSION · Carré.Music','Rapport de script','Script : Tom Depont du 94 Studio',''];
   days.forEach(d=>{
     const ts=dayTakes(d.k).sort((a,b)=>a.start.localeCompare(b.start));
     const rc=liveOf('racc').filter(r=>r.day===d.k);
@@ -1041,7 +1066,7 @@ function reportText(scope){
     if(stars.length){o.push('','Retenues pour le montage :');stars.forEach(t=>o.push('   '+lbl(t)+' · '+hhmm(t.start)+(camStr(t)?' · '+camStr(t):'')))}
     BLOCS.forEach(b=>{
       const bt=ts.filter(t=>t.bloc===b.id);if(!bt.length)return;
-      o.push('','— '+b.short+' · '+b.name);
+      o.push('','— '+b.short+(b.name?' · '+b.name:''));
       bt.forEach(t=>{
         o.push('P'+t.n+' · '+hhmm(t.start)+' · '+(t.dur?fmtD(t.dur):'durée non notée')+' · '+(VLAB[t.verdict]||'À qualifier')+(t.star?' · RETENUE':''));
         if((t.flags||[]).length)o.push('   À signaler : '+t.flags.join(', '));
@@ -1222,6 +1247,8 @@ async function download(name,data){try{await DL.save({filename:name,data});toast
 const ACT={
   tab(el){UI.tab=el.dataset.tab;renderTabs();renderView();$('#view').scrollTop=0},
   day(el){if(RUN.live){toast('Coupe la prise en cours avant de changer de jour.');return}UI.day=el.dataset.day;saveUI();renderTop();renderView()},
+  blocAdd(){const id='B'+(maxBloc()+1);ensureBloc(id);if(!RUN.live){UI.bloc=id}saveUI();renderView(true);toast('Bloc '+id+' ajouté.')},
+  wallClear(){try{localStorage.removeItem(LW)}catch(e){}applyWall();renderView(true);toast('Fond retiré.')},
   skin(){UI.skin=UI.skin==='mac'?'classic':'mac';saveUI();applyTheme();renderTop();if(UI.tab==='prep')renderView(true)},
   theme(){const o=['auto','light','dark','night'];UI.theme=o[(o.indexOf(UI.theme)+1)%o.length];saveUI();applyTheme();renderTop();if(UI.tab==='prep')renderView(true)},
   syncInfo(){toast({local:'Les données restent sur cet appareil. La synchro n’est pas disponible ici.',wait:'Synchro en cours…',ok:'Tout est synchronisé entre tes appareils.',slow:'Pas de réponse du réseau. Tout est gardé sur l’appareil et partira dès que ça revient.',err:'Une écriture a échoué. Elle sera retentée toute seule.'}[syncSt])},
@@ -1291,11 +1318,13 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
 document.addEventListener('change',e=>{
   const el=e.target;
   if(el.id==='bkFile'&&el.files&&el.files[0]){const fr=new FileReader();fr.onload=()=>restoreText(String(fr.result||''));fr.onerror=()=>toast('Fichier illisible.');fr.readAsText(el.files[0]);el.value='';return}
+  if(el.id==='wallFile'&&el.files&&el.files[0]){const f0=el.files[0];shrink(f0,1600,.78).then(u=>{try{localStorage.setItem(LW,u)}catch(e){toast('Image trop lourde pour la mémoire de l’appareil : essaie une image plus petite.');return}applyWall();renderView(true);toast('Fond d’écran changé.')}).catch(()=>toast('Image illisible.'));el.value='';return}
   if(el.id==='raccFile'&&el.files&&el.files[0]){
     shrink(el.files[0],720,.62).then(u=>{if(u.length>190000)return shrink(el.files[0],540,.5);return u}).then(u=>{if(UI.sheet&&UI.sheet.draft){UI.sheet.draft.photo=u;renderSheet()}}).catch(()=>toast('Photo illisible, essaie une autre image.'));
     return;
   }
   const f=el.dataset&&el.dataset.f;if(!f)return;
+  if(f==='proj'){UI.proj=el.value.slice(0,40);saveUI();renderTop();return}
   if(f==='livetxt'){const l=$('#evs');if(l)l.innerHTML=evRows(RUN.events);return}
   if(f==='note')editTake(UI.sheet.id,t=>t.note=el.value.trim());
   else if(f==='cn'){const v=el.value.replace(/\D/g,'').slice(0,3);editTake(UI.sheet.id,t=>{t.cn=v?+v:''});renderSheet()}
@@ -1306,7 +1335,7 @@ document.addEventListener('change',e=>{
   else if(f==='ptsnote'){const id=el.dataset.id,st=S.pts[id]||{id};st.note=el.value.trim();put('pts',st)}
   else if(f==='plantime'||f==='plantxt'){const o=S.plan[el.dataset.id];if(o){if(f==='plantime'){if(!el.value.trim())o.time='';else{const v=hm(el.value);if(!v){toast('Heure invalide : écris par exemple 14:30.');el.value=o.time||'';return}o.time=v;el.value=v}}else o.txt=el.value.trim();put('plan',o)}}
 });
-document.addEventListener('input',e=>{const el=e.target;if(el.dataset&&el.dataset.f==='livetxt'){const ev=RUN.events[RUN.sel];if(ev){ev.txt=el.value;saveRun()}return}if(el.dataset&&el.dataset.f==='rtxt'&&UI.sheet&&UI.sheet.draft)UI.sheet.draft.txt=el.value;if(el.dataset&&el.dataset.f==='rref'&&UI.sheet&&UI.sheet.draft)UI.sheet.draft.ref=el.value});
+document.addEventListener('input',e=>{const el=e.target;if(el.dataset&&el.dataset.f==='proj'){UI.proj=el.value.slice(0,40);saveUI();$('#projT').textContent=projName();document.title='Script · '+projName();return}if(el.dataset&&el.dataset.f==='livetxt'){const ev=RUN.events[RUN.sel];if(ev){ev.txt=el.value;saveRun()}return}if(el.dataset&&el.dataset.f==='rtxt'&&UI.sheet&&UI.sheet.draft)UI.sheet.draft.txt=el.value;if(el.dataset&&el.dataset.f==='rref'&&UI.sheet&&UI.sheet.draft)UI.sheet.draft.ref=el.value});
 document.addEventListener('focusout',()=>{setTimeout(()=>{if(UI.dirty&&!UI.sheet&&!fieldFocused()&&!(UI.tab==='plateau'&&RUN.live)&&UI.tab!=='cond')renderView(true)},60)});
 document.addEventListener('keydown',e=>{
   if(e.target!==document.body||UI.sheet||e.metaKey||e.ctrlKey||e.altKey||UI.tab!=='plateau')return;
@@ -1317,6 +1346,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&UI.sheet)closeSheet
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&RUN.live)wake(true)});
 
 /* ───────── Démarrage ───────── */
+applyWall();
 renderAll();
 setSync('local');
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
