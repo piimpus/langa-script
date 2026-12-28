@@ -1109,11 +1109,11 @@ function reportText(scope){
         if((t.flags||[]).length)o.push('   À signaler : '+t.flags.join(', '));
         if(segTxt(t))o.push('   Passage : '+segTxt(t));
         if(t.note)o.push('   Remarque : '+t.note);
-        if(t.cn)o.push('   Fichiers caméra : '+cnFiles(t.day,t.cn).join(' · '));
+        if(t.cn){const F=cnFiles(t.day,t.cn);o.push('   Fichiers caméra : '+F[0]+' à '+F[F.length-1]+' ('+F.length+' fichiers, caméras A à '+String.fromCharCode(64+F.length)+')')}
         const items=MOM[t.bloc]||[];const mm=t.moments||{};
         const ok=items.filter(m=>mm[m[0]]===1).map(m=>m[1]),ko=items.filter(m=>mm[m[0]]===-1).map(m=>m[1]);
-        ok.forEach(x=>o.push('   OK : '+x));ko.forEach(x=>o.push('   RATÉ : '+x));
         (t.events||[]).forEach(e=>o.push('   '+fmtD(e.t)+' '+EVL[e.k]+(e.tag?' ['+e.tag+']':'')+(e.txt?' : '+e.txt:'')));
+        if(items.length&&(ok.length||ko.length)){o.push('   Moments du bloc : '+ok.length+' validé(s) sur '+items.length+(ko.length?', '+ko.length+' raté(s)':''));ko.forEach(x=>o.push('   RATÉ : '+x))}
       });
     });
     if(rc.length){o.push('','— Raccords');rc.forEach(r=>o.push('   '+r.who+' ('+r.cat+')'+(r.ref?' vu à '+r.ref:'')+' : '+r.txt+(r.photo?' [photo dans l’outil]':'')))}
