@@ -41,6 +41,7 @@
   <header class="top">
     <div class="brand"><b>LANGA</b><span>Script · live session</span></div>
     <div class="days" id="days" role="tablist" aria-label="Jour de tournage"></div>
+    <button class="pdfb" id="pdfB" data-act="exportPdf" title="Télécharger le rapport complet en PDF">Exporter le PDF</button>
     <button class="sync" id="sync" data-act="syncInfo" title="État de la synchronisation"><i></i><span id="syncT">Sur cet appareil</span></button>
     <button class="themeb" id="themeB" data-act="theme" title="Changer l'affichage"></button>
     <button class="skinb" id="skinB" data-act="skin" title="Changer de style"></button>
@@ -343,6 +344,12 @@ html[data-skin=mac] .verd button b{font:600 19px var(--f-d);letter-spacing:0;tex
 html[data-skin=mac] .verd button[aria-pressed=true]{box-shadow:none}
 html[data-skin=mac] #toast{background:rgba(40,40,42,.92);color:#fff;border-radius:10px;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);font-weight:500;box-shadow:0 6px 24px rgba(0,0,0,.3)}
 @media (max-width:560px){html[data-skin=mac] .days button{min-width:56px}}
+.pdfb{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);font-size:14px;font-weight:700}
+.pdfb[disabled]{opacity:.6}
+#view>.bk{margin-bottom:12px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+html[data-skin=mac] .pdfb{background:var(--acc);color:var(--acc-t);border-radius:8px;min-height:34px;font:600 13px var(--f-b);padding:0 14px}
+html[data-skin=mac] .bk{box-shadow:0 0 0 .5px var(--line)}
+@media (max-width:560px){.pdfb{padding:0 14px}}
 </style>
 
 <script>
@@ -514,11 +521,15 @@ let S={takes:{},racc:{},pts:{},prep:{},plan:{}};
 const today=(()=>{const d=new Date(Date.now()-6*36e5);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())})();
 let UI={tab:'plateau',day:DAYS.some(d=>d.k===today)?today:SHOOT,bloc:'B1',theme:'auto',skin:'mac',practice:false,filter:'all',prepTab:'guide',ptsOpen:false,sheet:null,dirty:false};
 let RUN={live:false,start:0,day:'',bloc:'B1',n:1,test:false,events:[],moments:{},green:{},sel:-1,cancelAsk:false};
-try{const a=JSON.parse(localStorage.getItem(LS)||'null');if(a)S=Object.assign(S,a)}catch(e){}
+let lsOk=false;
+try{const a=JSON.parse(localStorage.getItem(LS)||'null');if(a){S=Object.assign(S,a);lsOk=true}}catch(e){}
 try{const a=JSON.parse(localStorage.getItem(LU)||'null');if(a)Object.assign(UI,a,{sheet:null,dirty:false});if(a&&a.at!==today)UI.day=DAYS.some(d=>d.k===today)?today:SHOOT;if(!DAYS.some(d=>d.k===UI.day))UI.day=SHOOT}catch(e){}
 try{const a=JSON.parse(localStorage.getItem(LR)||'null');if(a&&a.live&&Date.now()-a.start<6*3600e3)RUN=Object.assign(RUN,a)}catch(e){}
 let warned=false;
-function persist(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){if(!warned){warned=true;toast('Mémoire de l’appareil pleine : les photos restent seulement dans la synchro.')}}}
+let mirT;
+function mirror(){clearTimeout(mirT);mirT=setTimeout(()=>{try{const r=indexedDB.open('langa-script',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>{try{const tx=r.result.transaction('k','readwrite');tx.objectStore('k').put(JSON.stringify(S),'S');tx.oncomplete=()=>r.result.close()}catch(e){}}}catch(e){}},700)}
+function mirrorRead(){return new Promise(res=>{try{const r=indexedDB.open('langa-script',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>res(null);r.onsuccess=()=>{try{const g=r.result.transaction('k').objectStore('k').get('S');g.onsuccess=()=>{r.result.close();try{res(JSON.parse(g.result||'null'))}catch(e){res(null)}};g.onerror=()=>res(null)}catch(e){res(null)}}}catch(e){res(null)}})}
+function persist(){mirror();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){if(!warned){warned=true;toast('Mémoire de l’appareil pleine : les photos restent seulement dans la synchro.')}}}
 function saveUI(){try{localStorage.setItem(LU,JSON.stringify({at:today,day:UI.day,bloc:UI.bloc,theme:UI.theme,skin:UI.skin,practice:UI.practice,filter:UI.filter,prepTab:UI.prepTab,hintOff:UI.hintOff}))}catch(e){}}
 function saveRun(){try{localStorage.setItem(LR,JSON.stringify(RUN))}catch(e){}}
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
@@ -540,7 +551,8 @@ const dayTakes=(d,inc)=>liveOf('takes').filter(t=>t.day===d&&(inc||!t.test));
 const nextN=(d,b,test)=>Math.max(0,...Object.values(S.takes).filter(t=>!t.del&&t.day===d&&t.bloc===b&&!!t.test===!!test).map(t=>t.n))+1;
 
 /* ───────── Synchro ───────── */
-let DB=null,DL=null,syncSt='local',fresh={},flushT=null,flushing=false;
+const localDL={save:async o=>{const n=o.filename||'fichier';const b=o.data instanceof Blob?o.data:new Blob([o.data],{type:/\.csv$/.test(n)?'text/csv;charset=utf-8':/\.json$/.test(n)?'application/json':'text/plain;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=n;a.rel='noopener';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(u)},6000)}};
+let DB=null,DL=localDL,syncSt='local',fresh={},flushT=null,flushing=false;
 const queue=new Set();
 const COLLS=['takes','racc','pts','prep','plan'];
 function setSync(s){syncSt=s;const b=$('#sync');if(!b)return;b.className='sync '+s;const tx={local:'Sur cet appareil',wait:'Synchro…',ok:'Synchronisé',slow:'Hors ligne ?',err:'Synchro en attente'}[s];$('#syncT').textContent=tx;b.setAttribute('aria-label','Synchronisation : '+tx)}
@@ -579,11 +591,49 @@ function subscribe(c){
     if(ch){persist();softRefresh()}
   },()=>setSync('err'));
 }
+/* ───────── Sauvegarde ───────── */
+const LB='langa-backup-v1';
+let BKM={at:0,n:0};try{const a=JSON.parse(localStorage.getItem(LB)||'null');if(a)BKM=a}catch(e){}
+const realTakes=()=>liveOf('takes').filter(t=>!t.test).length;
+const agoTxt=ms=>{const m=Math.round((Date.now()-ms)/60000);return m<1?'à l’instant':m<60?'il y a '+m+' min':'il y a '+Math.floor(m/60)+' h '+p2(m%60)}
+function bkBanner(){
+  const n=realTakes();if(!n||RUN.live)return '';
+  const since=n-(BKM.n||0),old=BKM.at&&Date.now()-BKM.at>45*60000;
+  if(BKM.at&&since<5&&!old)return '';
+  if(!BKM.at&&n<3)return '';
+  return '<div class="card bk"><div><b>Sauvegarde conseillée</b><div class="muted small">'+(BKM.at?'Dernière sauvegarde '+agoTxt(BKM.at)+' · '+since+' prise(s) depuis.':n+' prise(s) enregistrée(s), aucune sauvegarde faite.')+'</div></div><button class="btn pri" data-act="backup">Sauvegarder</button></div>';
+}
+function stamp(){const d=new Date();return d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'_'+p2(d.getHours())+p2(d.getMinutes())}
+async function doBackup(){
+  const o={app:'langa-script',v:1,at:new Date().toISOString(),S:clone(S)};
+  try{await DL.save({filename:'Langa_sauvegarde_'+stamp()+'.json',data:new Blob([JSON.stringify(o)],{type:'application/json'})});
+    BKM={at:Date.now(),n:realTakes()};try{localStorage.setItem(LB,JSON.stringify(BKM))}catch(e){}
+    toast('Sauvegarde téléchargée.');renderView(true)}
+  catch(e){if(!e||e.code!=='declined')toast('Sauvegarde impossible ici : exporte le PDF à la place.')}
+}
+function mergeData(src){
+  let n=0;
+  COLLS.forEach(c=>{const m=src&&src[c];if(!m||typeof m!=='object')return;Object.keys(m).forEach(id=>{const o=m[id];if(!o||typeof o!=='object')return;const l=S[c][id];if(!l||(o.u||0)>(l.u||0)){S[c][id]=o;n++;if(DB)queue.add(c+'/'+id)}})});
+  if(n){persist();if(DB){clearTimeout(flushT);flushT=setTimeout(flush,300)}}
+  return n;
+}
+function restoreText(txt){
+  let o;try{o=JSON.parse(txt)}catch(e){toast('Ce fichier n’est pas une sauvegarde Langa.');return}
+  if(!o||o.app!=='langa-script'||!o.S){toast('Ce fichier n’est pas une sauvegarde Langa.');return}
+  const n=mergeData(o.S);renderAll();toast(n?n+' élément(s) récupéré(s).':'Rien de plus récent dans ce fichier : tout était déjà là.');
+}
+async function exportPdf(scope){
+  toast('Création du PDF…');
+  let bytes;try{bytes=await pdfBuild(scope)}catch(e){toast('Le PDF n’a pas pu être créé : utilise « Copier le texte » dans le rapport.');return}
+  const name='Langa_rapport_script'+(scope==='all'?'_tout':'_'+UI.day)+'.pdf';
+  try{await DL.save({filename:name,data:new Blob([bytes],{type:'application/pdf'})});toast('PDF prêt.')}
+  catch(e){if(e&&e.code==='declined')return;try{await DL.save({filename:name,data:bytes});toast('PDF prêt.')}catch(e2){if(!e2||e2.code!=='declined')toast('Téléchargement impossible : ouvre le rapport et utilise « Copier le texte ».')}}
+}
 async function initCaps(){
   try{
     if(!window.claude||!window.claude.use)return;
     const [db,dl]=await Promise.all([window.claude.use('db').catch(()=>null),window.claude.use('downloads').catch(()=>null)]);
-    DL=dl;
+    if(dl)DL=dl;
     if(db){
       DB=db;setSync('wait');COLLS.forEach(subscribe);
       setTimeout(()=>{if(Object.keys(fresh).length<COLLS.length&&syncSt!=='ok')setSync('slow')},10000);
@@ -792,11 +842,16 @@ function guideHtml(){return `<div class="stack guide">
     <li>Fin de journée : ouvre Prises puis Rapport du jour et copie le texte dans un mail ou un message.</li></ul></div>
 </div>`}
 function vPrep(){
-  const seg=[['guide','Guide'],['avant','Avant le tournage'],['valider','À valider'],['plan','Planning'],['reg','Remise à zéro']];
+  const seg=[['guide','Guide'],['avant','Avant le tournage'],['valider','À valider'],['plan','Planning'],['sav','Sauvegarde'],['reg','Remise à zéro']];
   let body='';
   if(UI.prepTab==='guide')body=guideHtml();
   else if(UI.prepTab==='avant'){const [d,n]=progress(PREP,'prep');body=`<div class="stack"><div class="card"><div class="lbl">${d} sur ${n} faits</div><div class="prog"><i style="width:${Math.round(100*d/n)}%"></i></div></div>${checkList(PREP,'prep')}</div>`}
   else if(UI.prepTab==='valider'){const [d,n]=progress(PTS,'pts');body=`<div class="stack"><div class="card"><div class="lbl">${d} sur ${n} réglés</div><div class="prog"><i style="width:${Math.round(100*d/n)}%"></i></div><p class="muted small" style="margin-top:10px">Points restés ouverts après la réunion de réalisation et dans la note d’intention. Note la décision quand elle tombe.</p></div>${checkList(PTS,'pts')}</div>`}
+  else if(UI.prepTab==='sav'){
+    const n=realTakes();
+    body=`<div class="stack"><div class="card"><div class="lbl">Fichier de sauvegarde</div><p>${n} prise(s) en mémoire${BKM.at?' · dernière sauvegarde '+agoTxt(BKM.at):' · aucune sauvegarde faite'}.</p><p class="muted small" style="margin:6px 0 12px">Télécharge un fichier avec tout le tournage (prises, raccords, planning, photos). À faire après chaque bloc, et avant de fermer l’outil le soir.</p><div class="row"><button class="btn pri" data-act="backup">Sauvegarder maintenant</button><button class="btn" data-act="exportPdf">Exporter le PDF</button></div></div>
+    <div class="card"><div class="lbl">Restaurer</div><p class="muted small" style="margin-bottom:12px">Si l’outil a perdu des prises, ou sur un autre appareil : choisis un fichier de sauvegarde. Rien n’est effacé, seules les données plus récentes sont ajoutées.</p><label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">Choisir un fichier…<input type="file" id="bkFile" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
+    <div class="card"><div class="lbl">Protections en place</div><ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px"><li>Chaque prise est enregistrée sur l’appareil dès que tu la coupes. Si la page plante ou se recharge, la prise en cours reprend avec son chrono.</li><li>Une seconde copie est gardée à part dans l’appareil. Elle est rechargée toute seule si la première disparaît.</li><li>Un rappel s’affiche toutes les 5 prises ou 45 minutes.</li></ul><p class="muted small" style="margin-top:10px">Ne vide pas les données de Safari et n’utilise pas la navigation privée : tout serait perdu, sauf le fichier de sauvegarde.</p></div></div>`}
   else if(UI.prepTab==='reg'){
     const nt=liveOf('takes').filter(t=>t.test).length,nr=liveOf('takes').filter(t=>!t.test).length;
     body=`<div class="stack"><div class="card"><div class="lbl">Prises d’entraînement</div><p>${nt} prise(s) d’essai, tous jours confondus.</p><p class="muted small" style="margin:6px 0 12px">Les vraies prises, les raccords et le planning ne sont pas touchés.</p><button class="btn bad" data-act="clearAllTests" ${nt?'':'disabled'}>Supprimer les prises d’entraînement</button></div>
@@ -1015,7 +1070,7 @@ async function pdfBuild(scope){
 function renderView(keep){
   const v=$('#view');const sc=keep?v.scrollTop:0;
   const m={plateau:vPlateau,prises:vPrises,cond:vCond,racc:vRacc,prep:vPrep};
-  v.innerHTML=m[UI.tab]();
+  v.innerHTML=((UI.tab==='plateau'||UI.tab==='prises')?bkBanner():'')+m[UI.tab]();
   v.scrollTop=sc;
   UI.dirty=false;
 }
@@ -1099,13 +1154,9 @@ const ACT={
   report(){UI.sheet={type:'rep',scope:'day'};renderSheet()},
   repScope(el){UI.sheet.scope=el.dataset.s;renderSheet()},
   copyRep(){copyText(reportText(UI.sheet.scope))},
-  async dlPdf(){
-    toast('Création du PDF…');
-    let bytes;try{bytes=await pdfBuild(UI.sheet.scope)}catch(e){toast('Le PDF n’a pas pu être créé : utilise « Copier le texte ».');return}
-    const name='Langa_rapport_script'+(UI.sheet.scope==='all'?'_tout':'_'+UI.day)+'.pdf';
-    try{await DL.save({filename:name,data:new Blob([bytes],{type:'application/pdf'})});toast('PDF prêt.')}
-    catch(e){if(e&&e.code==='declined')return;try{await DL.save({filename:name,data:bytes});toast('PDF prêt.')}catch(e2){if(!e2||e2.code!=='declined')toast('Téléchargement impossible ici : utilise « Copier le texte ».')}}
-  },
+  dlPdf(){return exportPdf(UI.sheet.scope)},
+  exportPdf(){return exportPdf('all')},
+  backup(){return doBackup()},
   dlTxt(){download('Langa_rapport_script'+(UI.sheet.scope==='all'?'_tout':'_'+UI.day)+'.txt',reportText(UI.sheet.scope))},
   dlCsv(){download('Langa_prises.csv',csvText())},
   raccAdd(el){newRacc(el.dataset.who)},
@@ -1136,6 +1187,7 @@ const ACT={
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const ae=document.activeElement;if(ae&&ae!==el&&/INPUT|TEXTAREA/.test(ae.tagName)&&el.dataset.act!=='tag')ae.blur();const f=ACT[el.dataset.act];if(f)f(el,e)});
 document.addEventListener('change',e=>{
   const el=e.target;
+  if(el.id==='bkFile'&&el.files&&el.files[0]){const fr=new FileReader();fr.onload=()=>restoreText(String(fr.result||''));fr.onerror=()=>toast('Fichier illisible.');fr.readAsText(el.files[0]);el.value='';return}
   if(el.id==='raccFile'&&el.files&&el.files[0]){
     shrink(el.files[0],720,.62).then(u=>{if(u.length>190000)return shrink(el.files[0],540,.5);return u}).then(u=>{if(UI.sheet&&UI.sheet.draft){UI.sheet.draft.photo=u;renderSheet()}}).catch(()=>toast('Photo illisible, essaie une autre image.'));
     return;
@@ -1164,6 +1216,9 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* ───────── Démarrage ───────── */
 renderAll();
 setSync('local');
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+if(!lsOk)mirrorRead().then(m=>{if(m&&COLLS.some(c=>m[c]&&Object.keys(m[c]).length)){const n=mergeData(m);if(n){renderAll();toast('Tes données ont été retrouvées ('+n+' éléments).')}}});
+let errT=0;window.addEventListener('error',()=>{if(Date.now()-errT<20000)return;errT=Date.now();toast('Un souci est survenu, mais tes prises sont enregistrées. Recharge la page si l’écran ne répond plus.')});
 if(RUN.live){startTicker();wake(true)}
 initCaps();
 })();
