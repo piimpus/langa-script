@@ -477,10 +477,9 @@ const dayL=k=>(DAYS.find(d=>d.k===k)||{l:k}).l;
 const BLOCS=[
  {id:'B1',short:'B1',name:'Intro · Détresse II · Process',col:'var(--b1)'},
  {id:'B2',short:'B2',name:'Lesté',col:'var(--b2)'},
- {id:'B3',short:'B3',name:'Dark Night et fin',col:'var(--b3)'},
- {id:'MON',short:'Monde',name:'Monde (reprise)',col:'var(--b4)'},
- {id:'AUT',short:'Autre',name:'Photos presse, making-of, autre',col:'var(--b5)'}
+ {id:'B3',short:'B3',name:'Dark Night et fin',col:'var(--b3)'}
 ];
+const OLDB={MON:{id:'MON',short:'Monde',name:'',col:'var(--b4)'},AUT:{id:'AUT',short:'Autre',name:'',col:'var(--b5)'}};
 const MOM={
  B1:[['b1a','Intro : Langa arrive au plateau pile à la fin de la voix off'],
      ['b1b','Synchro : l’intro sert de point de synchro (clap ou top)'],
@@ -650,10 +649,10 @@ const dayFull=k=>new Date(k+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'lo
 const BCOL=['var(--b1)','var(--b2)','var(--b3)','var(--b4)','var(--b5)'];
 const bNum=id=>/^B\d+$/.test(id)?+id.slice(1):0;
 function ensureBloc(id){let b=BLOCS.find(x=>x.id===id);if(b)return b;if(!bNum(id))return null;
-  b={id,short:id,name:'',col:BCOL[(bNum(id)-1)%5]};const mi=BLOCS.findIndex(x=>x.id==='MON');BLOCS.splice(mi<0?BLOCS.length:mi,0,b);
+  b={id,short:id,name:'',col:BCOL[(bNum(id)-1)%5]};BLOCS.push(b);
   const bs=BLOCS.filter(x=>bNum(x.id)).sort((x,y)=>bNum(x.id)-bNum(y.id)),rest=BLOCS.filter(x=>!bNum(x.id));BLOCS.length=0;BLOCS.push(...bs,...rest);return b}
 const maxBloc=()=>Math.max(3,...BLOCS.map(b=>bNum(b.id)));
-const blocOf=id=>ensureBloc(id)||BLOCS.find(b=>b.id==='AUT');
+const blocOf=id=>ensureBloc(id)||OLDB[id]||BLOCS[0];
 const lbl=t=>blocOf(t.bloc).short+' · P'+t.n;
 /* Nomenclature caméra : CAM_CARTE_PRISE_DATE, ex. A01_M01_03_291226 */
 const CAMF=[['A','M','CF 512 Go'],['B','N','CF 256 Go'],['C','O','CF 256 Go'],['D','P','SD 128 Go'],['E','Q','SD 64 Go'],['F','R','']];
